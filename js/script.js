@@ -293,8 +293,7 @@
       // coleta e ocorrência em tratamento mostram a situação, não um prazo
       rotuloPrazo.textContent = (m && (m.rotuloCurto || (m.emTratamento ? "Situação: " : ""))) || "Prazo: ";
       linhaPrazo.classList.toggle("entregue", entregue);
-      linhaPrazo.title = entregue ? `Entregue em ${valores.prazo}` : `Prazo: ${valores.prazo}`;
-    }
+      linhaPrazo.title = entregue ? `Entregue em ${valores.prazo}` : `Prazo: ${valores.prazo}`;    }
 
     // telemetria longa fica numa linha com "…": o texto inteiro aparece no mouse
     const telemetria = card.querySelector("#home-telemetria");

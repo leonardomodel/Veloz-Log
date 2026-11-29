@@ -248,8 +248,61 @@
     };
   });
 
+  /* ---------- 4) pedidos de entrega gerados pelo cliente na "Simulação de Frete B2B" ----------
+     Guardados no navegador. Viram remessas normais (código VLZ-{CT-e}-{UF}), aguardando coleta. */
+  const CHAVE_PEDIDOS = "velozlog:pedidos";
+  function lerPedidos() {
+    try {
+      const l = JSON.parse(localStorage.getItem(CHAVE_PEDIDOS) || "[]");
+      return Array.isArray(l) ? l : [];
+    } catch {
+      return [];
+    }
+  }
+  function pedidoParaManifesto(p) {
+    const d = Math.round((new Date(p.criada).setHours(0, 0, 0, 0) - HOJE.getTime()) / 86400000);
+    return {
+      cte: p.cte, nf: "A vincular", serie: "Minuta", chave: "Aguardando emissão do CT-e",
+      pedido: `#ORD-${p.cte.slice(1)}-${p.destino.uf}`,
+      cidade: p.destino.cidade, uf: p.destino.uf, bairro: `CEP ${p.destino.cep}`, dest: "Destinatário da simulação",
+      vols: p.vols, kg: p.kg, dias: d, despacho: d === 0 ? "Hoje" : longa(d), despachoHora: "Coleta em alocação", hub: "Hub SP-01",
+      origemInfo: { nome: `${p.origem.cidade} (${p.origem.uf})`, sub: `Ind. ABC • ${p.origem.cidade} • ${p.origem.uf}`, uf: p.origem.uf },
+      mod: p.modalidade, modTipo: p.modTipo || tipoDaModalidade(p.modalidade),
+      status: "coleta", rotulo: "Aguardando Coleta",
+      eta: p.prazo, prev: p.prazo, prevNota: "Prazo simulado",
+      obs: "Pedido gerado na simulação B2B", local: `Coleta em ${p.origem.cidade} (${p.origem.uf})`,
+      doPortal: true, // gerado pelo cliente (não entra nas faturas já fechadas)
+      simulacao: { cotacao: p.cotacao, valor: p.valor, pagamento: p.pagamento, veiculo: p.veiculo },
+    };
+  }
+  const PEDIDOS = lerPedidos().map(pedidoParaManifesto);
+
+  // próximo número de CT-e livre: remessas, pedidos da simulação e coletas para envio (VLZ-…)
+  function proximoCte() {
+    const numeros = [
+      ...LISTA.map((x) => x.cte),
+      ...lerPedidos().map((x) => x.cte),
+      ...coletasSolicitadas().filter((c) => /^VLZ/.test(c.protocolo)).map((c) => c.protocolo.split("-")[1]),
+    ];
+    return String(numeros.reduce((m, n) => Math.max(m, parseInt(n, 10) || 0), 0) + 1);
+  }
+  // coleta para envio: código de rastreio VLZ-{CT-e}-{UF da planta}
+  const novoCodigoColeta = (uf = "SP") => `VLZ-${proximoCte()}-${uf}`;
+
+  // registra um pedido novo e devolve o código de rastreio (próximo CT-e livre da sequência)
+  function registrarPedido(dados) {
+    const salvos = lerPedidos();
+    const p = { ...dados, cte: proximoCte(), criada: Date.now() };
+    try {
+      localStorage.setItem(CHAVE_PEDIDOS, JSON.stringify([p, ...salvos].slice(0, 30)));
+    } catch {
+      /* sem armazenamento: o pedido vale só nesta visita */
+    }
+    return codigo(pedidoParaManifesto(p));
+  }
+
   /* ---------- lista única e totais ---------- */
-  const TODOS = [...LISTA, ...CARGAS, ...HISTORICO];
+  const TODOS = [...PEDIDOS, ...LISTA, ...CARGAS, ...HISTORICO];
 
   // totais de uma lista (padrão: todos). A tela de Manifestos recalcula pelo período.
   function totais(lista = TODOS) {
@@ -277,6 +330,14 @@
     } catch {
       return [];
     }
+  }
+  // pedidos da simulação B2B gravados antes como coleta (COL-…): agora são remessas VLZ, saem da lista
+  try {
+    const coletas = coletasSolicitadas();
+    const soColetas = coletas.filter((c) => !c.cotacao);
+    if (soColetas.length !== coletas.length) localStorage.setItem(CHAVE_COLETAS, JSON.stringify(soColetas));
+  } catch {
+    /* ignora */
   }
 
   /* =========================================================
@@ -383,6 +444,25 @@
   };
   const doisD = (n) => String(n).padStart(2, "0");
 
+  // prazo aproximado da devolução: distância destino → hub de Campinas
+  // (linha reta × 1,3 ≈ estrada; ~600 km por dia de viagem + 1 dia de manuseio no hub)
+  function prazoDevolucao(m, desde) {
+    const [a, b] = [COORD[m.cidade] || COORD["São Paulo"], COORD["Campinas"]];
+    const rad = (g) => (g * Math.PI) / 180;
+    const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
+    const km = 2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3;
+    const dias = 1 + Math.ceil(km / 600);
+    const data = new Date(desde);
+    data.setDate(data.getDate() + dias);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const alvo = new Date(data);
+    alvo.setHours(0, 0, 0, 0);
+    const dif = Math.round((alvo - hoje) / 86400000);
+    const ddmmA = `${doisD(data.getDate())}/${doisD(data.getMonth() + 1)}`;
+    return dif <= 0 ? "Hoje, até 18:00" : dif === 1 ? "Amanhã, até 18:00" : `Até ${ddmmA}, 18:00`;
+  }
+
   // SITUAÇÃO ATUAL da carga com a ocorrência aplicada (sem ocorrência, a própria carga).
   // .original guarda a carga como veio da operação (o rastreio usa para o histórico).
   function efetivo(m) {
@@ -419,9 +499,11 @@
       case "saiu":
         return { ...base, status: "entrega", tag: "Saiu para entrega (nova tentativa)", rotulo: "Saiu p/ Entrega (nova tentativa)", etapaNome: "Saiu para entrega (nova tentativa)",
           eta: "Saiu para entrega", prev: "Hoje, até 18:00", prevNota: "Nova tentativa", obs: "", emTratamento: true, hoje: true };
-      case "devolucao":
+      case "devolucao": {
+        const retorno = prazoDevolucao(m, quando);
         return { ...base, status: "transito", tag: "Em devolução ao remetente", rotulo: "Em devolução", etapaNome: "Em devolução ao remetente",
-          eta: "Devolução ao remetente", prev: "Retorno ao remetente", prevNota: "Em devolução", obs: "", emTratamento: true };
+          eta: retorno, prev: retorno, prevNota: "Retorno ao remetente", rotuloCurto: "Retorno: ", obs: "", emTratamento: true };
+      }
       case "entregue":
         return { ...base, status: "entregue", tag: "Entregue", rotulo: "Entregue c/ POD (nova tentativa)",
           eta: `Entregue em ${ddmmQ}, ${hm}`, prev: `${ddmmQ}/${quando.getFullYear()}`, prevNota: `Entregue ${hm}`,
@@ -512,9 +594,9 @@
     return d.getTime();
   };
   const COLETAS_BASE = [
-    { protocolo: `COL-${ANO_ATUAL}-8841`, criada: momento(0, 10, 15), origem: "Planta Vinhedo - SP", doca: "Doca Central #03", veiculo: "VUC Sider (PL-9921)", motorista: "Edson Carvalho (Buonny OK)", vol: "6 Paletes", kg: 2100, status: "caminho" },
-    { protocolo: `COL-${ANO_ATUAL}-8790`, criada: momento(-1, 16, 40), origem: "Techno Park Campinas", doca: "Doca Externa #12", veiculo: "Truck 6x2 (EZ-4402)", motorista: "Claudio M. Bastos", vol: "14 Paletes", kg: 7800, status: "hub" },
-    { protocolo: `COL-${ANO_ATUAL}-8702`, criada: momento(-6, 9, 0), origem: "Planta Vinhedo - SP", doca: "Galpão A-4", veiculo: "Toco Baú (BR-1180)", motorista: "Rogério Antunes", vol: "4 Paletes", kg: 1250, status: "concluido" },
+    { protocolo: `COL-${ANO_ATUAL}-8841`, tipo: "devolucao", criada: momento(0, 10, 15), origem: "Planta Vinhedo - SP", doca: "Doca Central #03", veiculo: "VUC Sider (PL-9921)", motorista: "Edson Carvalho (Buonny OK)", vol: "6 Paletes", kg: 2100, status: "caminho" },
+    { protocolo: `COL-${ANO_ATUAL}-8790`, tipo: "devolucao", criada: momento(-1, 16, 40), origem: "Techno Park Campinas", doca: "Doca Externa #12", veiculo: "Truck 6x2 (EZ-4402)", motorista: "Claudio M. Bastos", vol: "14 Paletes", kg: 7800, status: "hub" },
+    { protocolo: `COL-${ANO_ATUAL}-8702`, tipo: "devolucao", criada: momento(-6, 9, 0), origem: "Planta Vinhedo - SP", doca: "Galpão A-4", veiculo: "Toco Baú (BR-1180)", motorista: "Rogério Antunes", vol: "4 Paletes", kg: 1250, status: "concluido" },
   ];
   // "Hoje, 10:15" · "Ontem, 16:40" · "21/11/2026"
   function dataColeta(ms) {
@@ -581,7 +663,7 @@
       origemInfo: { nome: c.origem, sub: `Ind. ABC • ${cidadePlanta} • SP`, uf: "SP" },
       eventos: passos,
       info: [
-        ["Serviço", "Coleta B2B"],
+        ["Serviço", c.tipo === "devolucao" || /^COL/.test(c.protocolo) ? "Coleta de devolução de mercadoria" : "Coleta para envio"],
         ["Protocolo", c.protocolo],
         ["Veículo", c.veiculo],
         ["Motorista", c.motorista],
@@ -595,7 +677,12 @@
   // "COL-2026-8841", "col 2026 8841" ou "COL20268841"
   function buscarColeta(texto) {
     const t = String(texto || "").toUpperCase().replace(/\s+/g, "");
-    if (!/^COL/.test(t)) return null;
+    // coleta para envio: código VLZ-{CT-e}-{UF} (também pelo número do CT-e)
+    if (!/^COL/.test(t)) {
+      const n = t.replace(/\D/g, "");
+      const envio = n && coletas().find((x) => /^VLZ/.test(x.protocolo) && x.protocolo.replace(/\D/g, "") === n);
+      return envio ? coletaParaRastreio(envio) : null;
+    }
     const num = t.replace(/\D/g, "");
     const c = coletas().find((x) => x.protocolo.replace(/\D/g, "") === num || x.protocolo.replace(/\D/g, "").endsWith(num));
     return c ? coletaParaRastreio(c) : null;
@@ -619,6 +706,8 @@
     totais: totais(TODOS.map(efetivo)),
     calcularTotais: totais,
     coletasSolicitadas,
+    registrarPedido,
+    novoCodigoColeta,
     coletas,
     frota: FROTA_MAPA,
     corredores: CORREDORES,

@@ -53,6 +53,20 @@
   // (pela página inicial, pela URL ou salvando o modal); antes disso o campo
   // fica vazio, mostrando só o exemplo
   let nfInformada = false;
+  // false enquanto a tela mostra só o exemplo (São Paulo → Curitiba)
+  let dadosDoCliente = false;
+
+  // MODO PORTAL: aberta pelo "Simular Frete B2B" da Área do Cliente (?portal=1, com login ativo).
+  // Em vez da cotação pública (contratar pelo WhatsApp), o cliente atualiza os valores
+  // e, com tudo certo, gera o pedido de entrega direto no portal.
+  const modoPortal = (() => {
+    if (new URLSearchParams(location.search).get("portal") !== "1") return false;
+    try {
+      return !!sessionStorage.getItem("velozlog:sessao");
+    } catch {
+      return false;
+    }
+  })();
 
   /* ================= UTILITÁRIOS ================= */
   const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
@@ -1774,6 +1788,7 @@
       m: estado.medidas.map((m) => m.join("x")).join("-"),
     });
     if (estado.volumes > 1) q.set("w", estado.pesos.join("-"));
+    if (modoPortal) q.set("portal", "1"); // recarregar continua no modo portal
     history.replaceState(null, "", `${location.pathname}?${q}`);
     // salvou o modal: deixa de ser exemplo e vira a cotação do cliente
     marcarCotacao(true);
@@ -1868,6 +1883,7 @@
   function marcarCotacao(doCliente) {
     const tag = $(".fr-status-info .fr-tag");
     const quando = $(".fr-status-info span:nth-child(2)");
+    dadosDoCliente = !!doCliente;
     if (!doCliente) {
       // sem dados do cliente: deixa claro que os valores são um exemplo
       if (tag) tag.textContent = "Cotação de exemplo";
@@ -1879,26 +1895,97 @@
     let h = 0;
     for (const c of base) h = (h * 31 + c.charCodeAt(0)) % 90000;
     if (tag) tag.textContent = `Cotação #VLZ-${10000 + h}`;
-    if (quando) quando.textContent = "Gerada agora com os seus dados";
+    if (quando) quando.textContent = modoPortal ? "Tarifa B2B negociada da sua conta" : "Gerada agora com os seus dados";
   }
 
   /* ===== Contratar Coleta Imediata ===== */
-  // com login ativo: vai para "Solicitar Coleta" já com volumes e peso;
-  // sem login: entra primeiro e depois segue para a coleta
+  // abre direto a conversa com o atendente no WhatsApp, já com o resumo desta cotação
+  // (modalidade, prazo, valor e pagamento escolhidos) para ele agendar a coleta
   const botaoContratar = $("#btn-contratar");
-  if (botaoContratar)
-    botaoContratar.addEventListener("click", () => {
-      const q = new URLSearchParams({ v: String(estado.volumes), p: String(estado.peso) }); // peso real da carga
-      let logado = false;
-      try {
-        logado = !!sessionStorage.getItem("velozlog:sessao");
-      } catch {
-        /* sem sessionStorage */
-      }
-      location.href = logado
-        ? `/portal-coleta.html?${q}`
-        : `/login.html?destino=coleta&${q}`;
+  if (botaoContratar && !modoPortal)
+    botaoContratar.addEventListener("click", (ev) => {
+      const d = dadosProposta();
+      const e = d.escolhida;
+      const texto = [
+        "Olá! 👋 Quero *contratar a coleta imediata* desta cotação:",
+        "",
+        `🧾 *Cotação ${d.numero}*`,
+        `📍 *Rota:* ${local(estado.origem)} (CEP ${estado.origem.cep}) ➡️ ${local(estado.destino)} (CEP ${estado.destino.cep})`,
+        `📦 *Carga:* ${numero(pesoTributavel(estado))} kg tributáveis, ${estado.volumes} ${estado.volumes === 1 ? "volume" : "volumes"}, NF ${brl(Math.round(estado.nf * 100))}`,
+        `🚚 *Modalidade:* ${e.nome}`,
+        `⏱️ *Prazo:* ${e.prazo}`,
+        `💰 *Valor do frete:* ${brl(e.t.total)} | *Total faturado:* ${brl(e.t.final)}${e.t.pix ? " (com desconto PIX)" : ""}`,
+        `💳 *Pagamento:* ${d.pagamento}`,
+        `📅 Válida até ${d.validade}.`,
+        "",
+        "Podemos agendar a coleta? 🙌",
+      ].join("\n");
+      const wa = window.VelozWhatsApp;
+      if (wa) wa.conversar(texto, botaoContratar, ev.shiftKey);
+      else window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     });
+
+  /* ===== MODO PORTAL: "Atualizar Valores" + "Gerar Pedido de Entrega" ===== */
+  if (modoPortal) {
+    document.body.classList.add("fr-modo-portal");
+    document.title = "Simulação de Frete B2B | Portal VelozLog";
+    const voltar = $("#btn-voltar-portal");
+    if (voltar) voltar.hidden = false;
+    botaoEditar.textContent = "Atualizar Valores";
+    const salvar = $("#btn-salvar-params");
+    if (salvar) salvar.textContent = "Atualizar Valores";
+    if (botaoContratar) botaoContratar.textContent = "Gerar Pedido de Entrega";
+
+    // tipo da modalidade no padrão dos manifestos (filtros da tela de Manifestos)
+    const TIPO_MANIFESTO = { express: "expresso", fracionada: "fracionada", dedicado: "lotacao" };
+    // "2 a 3 dias úteis (Previsão: Quinta, 03/12)" → "Quinta, 03/12" (cabe na coluna de previsão)
+    const prazoCurto = (texto) => {
+      const m = /\(([^)]+)\)/.exec(texto);
+      return m ? m[1].replace(/^Previs[ãa]o:\s*/i, "") : texto;
+    };
+
+    let gerado = false;
+    botaoContratar.addEventListener("click", () => {
+      if (gerado) return;
+      // ainda é o exemplo: primeiro o cliente informa os dados da carga dele
+      if (!dadosDoCliente) {
+        abrirModal(false);
+        return;
+      }
+      botaoContratar.disabled = true;
+      botaoContratar.textContent = "Gerando pedido…";
+      setTimeout(() => {
+        const d = dadosProposta();
+        const e = d.escolhida;
+        const t = pesoTributavel(estado);
+        // remessa normal do portal: código VLZ-{CT-e}-{UF} (COL-… é só para coletas)
+        const codigo = window.VelozManifestos.registrarPedido({
+          origem: { ...estado.origem },
+          destino: { ...estado.destino },
+          vols: estado.volumes,
+          kg: Math.ceil(estado.peso),
+          modalidade: e.nome,
+          modTipo: TIPO_MANIFESTO[e.id],
+          prazo: prazoCurto(e.prazo),
+          cotacao: d.numero,
+          valor: brl(e.t.final),
+          pagamento: d.pagamento,
+          veiculo: veiculoPara(t, metrosCubicos(estado.medidas)).nome,
+        });
+
+        gerado = true;
+        document.body.classList.add("fr-pedido-gerado"); // trava modalidade/pagamento (frete.css)
+        botaoContratar.hidden = true;
+        botaoEditar.hidden = true;
+        $("#fr-pedido-protocolo").textContent = codigo;
+        $("#fr-pedido-resumo").textContent = `${e.nome} • ${brl(e.t.final)}`;
+        $("#fr-pedido-rastreio").href = `/rastreio.html?codigo=${encodeURIComponent(codigo)}`;
+        const caixa = $("#fr-pedido");
+        caixa.hidden = false;
+        caixa.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 900);
+    });
+  }
 
   /* ===== "Dúvidas com a cotação? Chamar": WhatsApp com o resumo desta cotação ===== */
   const botaoDuvida = $(".fr-duvida [data-whatsapp]");

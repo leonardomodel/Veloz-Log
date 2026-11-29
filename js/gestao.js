@@ -166,7 +166,9 @@
      cartão com os dados e as ações (Rastrear, Tratar, Acompanhar…). */
   function mostrarResultado(texto) {
     const limpo = texto.replace(/\s+/g, "").toUpperCase();
-    const tipo = /^COL/.test(limpo) ? "coleta" : /^OCR/.test(limpo) ? "ocorrencia" : null;
+    // coleta para envio (VLZ-…) ainda não tem manifesto: também abre o cartão da coleta
+    const coletaEnvio = /^VLZ/.test(limpo) && dados.buscarColeta ? dados.buscarColeta(limpo) : null;
+    const tipo = /^COL/.test(limpo) || coletaEnvio ? "coleta" : /^OCR/.test(limpo) ? "ocorrencia" : null;
     cartaoTabela.hidden = !!tipo;
     cartaoColeta.hidden = !tipo;
     if (!tipo) return false;
@@ -216,7 +218,7 @@
       return vazio(
         digitos.length < 8
           ? "Continue digitando o protocolo da coleta (ex.: COL-2026-8841)."
-          : `Nenhuma coleta encontrada com <b>${esc(texto)}</b>. Confira o protocolo em <a href="/portal-coleta.html#cl-historico">Solicitar Coleta</a>.`,
+          : `Nenhuma coleta encontrada com <b>${esc(texto)}</b>. Confira o código em <a href="/portal-coleta.html#cl-historico">Solicitar Coleta</a>.`,
       );
     const info = Object.fromEntries(c.info);
     const classe = { coleta: "coleta", transito: "transito", hub: "coleta", entregue: "entregue" }[c.status] || "coleta";
@@ -231,7 +233,7 @@
     cartaoColeta.innerHTML = `
       <header class="gs-coleta-topo">
         <div>
-          <small>Protocolo de coleta</small>
+          <small>${/^COL/.test(c.codigoRastreio) ? "Protocolo de devolução" : "Coleta para envio • Código de rastreio"}</small>
           <strong>${esc(c.codigoRastreio)}</strong>
         </div>
         <span class="gs-status gs-status-${classe}">${esc(c.tag)}</span>

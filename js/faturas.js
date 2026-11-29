@@ -52,7 +52,8 @@
 
   // CT-es de cada fatura: a mais recente traz os manifestos do portal (busca por CT-e/NF-e funciona)
   const CIDADES = ["Curitiba (PR)", "Porto Alegre (RS)", "Joinville (SC)", "Belo Horizonte (MG)", "Londrina (PR)", "Florianópolis (SC)", "Ribeirão Preto (SP)", "Uberlândia (MG)", "Blumenau (SC)", "Maringá (PR)"];
-  const manifestos = (window.VelozManifestos && window.VelozManifestos.todos) || [];
+  // pedidos recém-gerados pela simulação (doPortal) ainda não foram faturados
+  const manifestos = ((window.VelozManifestos && window.VelozManifestos.todos) || []).filter((m) => !m.doPortal);
 
   FATURAS.forEach((f, i) => {
     const base = 893700 - i * 900;

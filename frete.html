@@ -28,6 +28,8 @@
         <span class="fr-tag fr-tag-neutra">Válida por 72 horas</span>
       </div>
       <div class="fr-status-acoes">
+        <!-- só no modo portal ("Simular Frete B2B" da Área do Cliente) -->
+        <a class="fr-link" href="/portal.html" id="btn-voltar-portal" hidden>← Voltar ao Portal</a>
         <button type="button" class="fr-link" id="btn-editar">Editar Parâmetros da Carga</button>
         <button type="button" class="fr-link" id="btn-compartilhar">Compartilhar</button>
       </div>
@@ -269,6 +271,16 @@
           </div>
 
           <button type="button" class="fr-btn fr-btn-laranja fr-btn-grande" id="btn-contratar">Contratar Coleta Imediata</button>
+          <!-- modo portal: confirmação do pedido de entrega gerado a partir da simulação -->
+          <div class="fr-pedido" id="fr-pedido" role="status" hidden>
+            <strong>Pedido de entrega gerado</strong>
+            <p>Código de rastreio <b id="fr-pedido-protocolo">—</b> • <span id="fr-pedido-resumo"></span></p>
+            <p class="fr-pedido-nota">A Torre de Controle já está alocando o veículo para a coleta.</p>
+            <div class="fr-pedido-acoes">
+              <a class="fr-btn fr-btn-laranja" id="fr-pedido-rastreio" href="/portal-coleta.html">Acompanhar Pedido</a>
+              <a class="fr-btn fr-btn-contorno" href="/frete.html?editar=1&amp;portal=1">Nova Simulação</a>
+            </div>
+          </div>
           <button type="button" class="fr-btn fr-btn-azul fr-btn-grande" id="btn-pdf">Baixar Proposta Comercial em PDF</button>
 
           <div class="fr-duvida">
@@ -563,6 +575,8 @@
   <script src="/js/leaflet.js"></script>
   <script src="/js/mapa.js"></script>
   <script src="/js/precos.js"></script>
+  <!-- registro do pedido de entrega no modo portal (código VLZ) -->
+  <script src="/js/manifestos.js"></script>
   <script src="/js/whatsapp.js"></script>
   <script src="/js/frete.js"></script>
 </body>

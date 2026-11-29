@@ -1869,3 +1869,69 @@ body:has(dialog[open]) {
 .fr-pag-largo {
   grid-column: 1 / -1;
 }
+
+/* ===== MODO PORTAL ("Simular Frete B2B" da Área do Cliente) ===== */
+/* pedido gerado: a simulação fica travada (modalidade e pagamento já foram para o pedido) */
+.fr-pedido-gerado .fr-modalidades,
+.fr-pedido-gerado .fr-pagamento {
+  pointer-events: none;
+  opacity: 0.75;
+}
+.fr-pedido {
+  margin-bottom: 10px;
+  padding: 16px;
+  border: 1px solid #bbe5c8;
+  border-radius: 12px;
+  background: var(--fr-verde-claro);
+  animation: fr-pedido-entra 0.3s ease;
+}
+@keyframes fr-pedido-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.fr-pedido[hidden] {
+  display: none;
+}
+.fr-pedido strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--fr-verde);
+}
+.fr-pedido strong::before {
+  content: "✓";
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fr-verde);
+  color: #fff;
+  font-size: 12px;
+}
+.fr-pedido p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--fr-texto);
+}
+.fr-pedido .fr-pedido-nota {
+  font-size: 12px;
+  color: var(--fr-cinza-texto);
+}
+.fr-pedido-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fr-pedido-acoes .fr-btn {
+  flex: 1 1 140px;
+  text-decoration: none;
+}
+.fr-btn[hidden],
+.fr-link[hidden] {
+  display: none;
+}

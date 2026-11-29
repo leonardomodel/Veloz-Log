@@ -80,6 +80,16 @@
                 </button>
               </header>
 
+              <!-- envio normal gera código de rastreio VLZ-…; devolução gera protocolo COL-… -->
+              <div class="cl-campo">
+                <span class="cl-rotulo" id="cl-tipo-rotulo">Tipo de Coleta</span>
+                <div class="cl-segmento" role="radiogroup" aria-labelledby="cl-tipo-rotulo">
+                  <label><input type="radio" name="tipo" value="envio" checked><span><i></i>Coleta para Envio</span></label>
+                  <label><input type="radio" name="tipo" value="devolucao"><span><i></i>Devolução de Mercadoria</span></label>
+                </div>
+                <small class="cl-dica" id="cl-tipo-dica">Gera um código de rastreio VLZ para acompanhar a remessa até a entrega.</small>
+              </div>
+
               <div class="cl-campo">
                 <label for="cl-planta">Planta / Unidade Homologada</label>
                 <div class="cl-caixa cl-caixa-select">
@@ -328,8 +338,8 @@
               <div class="cl-protocolo" id="cl-protocolo" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
                 <div>
-                  <small>Coleta agendada • Protocolo</small>
-                  <strong class="cl-mono" id="cl-protocolo-numero">COL-2026-8842</strong>
+                  <small id="cl-protocolo-rotulo">Coleta agendada • Código de rastreio</small>
+                  <strong class="cl-mono" id="cl-protocolo-numero">—</strong>
                   <button type="button" class="cl-btn-texto" id="cl-nova">Solicitar outra coleta</button>
                 </div>
               </div>

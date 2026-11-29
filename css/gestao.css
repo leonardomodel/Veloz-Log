@@ -165,6 +165,7 @@
   font: inherit;
   font-size: 14px;
   color: var(--pt-texto);
+  text-overflow: ellipsis; /* tela estreita: o exemplo termina em "…" em vez de cortar no meio */
   transition:
     border-color var(--transicao),
     background-color var(--transicao),

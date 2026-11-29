@@ -2,7 +2,7 @@
    • etapas no topo acompanham onde o usuário está e o que já está completo
    • resumo à direita recalcula veículo, capacidade, chegada e condição comercial
    • NF-e: arrastar/selecionar XML (lê nNF e vNF do arquivo) ou colar a chave de 44 dígitos
-   • confirmar gera o protocolo (COL-ANO-NNNN) e coloca a coleta no topo do histórico
+   • confirmar gera o código (envio: VLZ-CTE-UF · devolução: COL-ANO-NNNN) e coloca a coleta no topo do histórico
    • "Salvar como Rascunho" guarda o formulário neste navegador (localStorage) */
 (() => {
   "use strict";
@@ -90,6 +90,15 @@
     caixas: { longa: "Caixas Soltas", curta: "Caixas" },
   };
   const acond = () => $('input[name="acond"]:checked').value;
+
+  /* ---------------- tipo de coleta: envio (VLZ-…) ou devolução de mercadoria (COL-…) ---------------- */
+  const tipoColeta = () => ($('input[name="tipo"]:checked') || { value: "envio" }).value;
+  const DICAS_TIPO = {
+    envio: "Gera um código de rastreio VLZ para acompanhar a remessa até a entrega.",
+    devolucao: "Mercadoria que volta para a sua empresa. Gera um protocolo de devolução COL.",
+  };
+  const mostrarDicaTipo = () => ($("#cl-tipo-dica").textContent = DICAS_TIPO[tipoColeta()]);
+  $$('input[name="tipo"]').forEach((r) => r.addEventListener("change", mostrarDicaTipo));
 
   /* ---------------- notas fiscais ---------------- */
   // começa sem notas: o cliente vincula as NF-e desta coleta (XML ou chave de acesso)
@@ -370,7 +379,9 @@
       .map((h) => {
         const st = STATUS[h.status];
         return `<tr class="${h === novo ? "cl-nova-linha" : ""}">
-          <td><strong class="cl-protocolo-cel">${esc(h.protocolo)}</strong><small>${esc(h.data)}</small></td>
+          <td><strong class="cl-protocolo-cel">${esc(h.protocolo)}</strong><small>${esc(h.data)}${
+            h.tipo === "devolucao" || /^COL/.test(h.protocolo) ? '<span class="cl-tag-devolucao">Devolução</span>' : ""
+          }</small></td>
           <td><strong>${esc(h.origem)}</strong><small>${esc(h.doca)}</small></td>
           <td><strong>${esc(h.veiculo)}</strong><small>${esc(h.motorista)}</small></td>
           <td class="cl-volume">${esc(h.vol)} ·<br>${esc(milhar(h.kg))} kg</td>
@@ -435,8 +446,11 @@
 
     setTimeout(() => {
       const p = planta();
-      const numero = 8841 + historico.filter((h) => h.status === "alocacao").length + 1;
-      const protocolo = `COL-${ANO}-${numero}`;
+      // devolução de mercadoria: protocolo COL-ANO-NNNN (próximo livre)
+      // coleta para envio: código de rastreio VLZ-{CT-e}-{UF}, na mesma sequência das remessas
+      const devolucao = tipoColeta() === "devolucao";
+      const numero = historico.reduce((m, h) => Math.max(m, /^COL/.test(h.protocolo) ? parseInt(String(h.protocolo).split("-").pop(), 10) || 0 : 0), 8841) + 1;
+      const protocolo = devolucao || !window.VelozManifestos ? `COL-${ANO}-${numero}` : window.VelozManifestos.novoCodigoColeta("SP");
       const agora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       const nova = {
         protocolo,
@@ -448,6 +462,7 @@
         vol: `${volumes()} ${UNIDADES[acond()].curta}`,
         kg: pesoKg(),
         status: "alocacao",
+        tipo: devolucao ? "devolucao" : "envio",
         acao: { texto: "Acompanhar", href: rastreioDe(protocolo) },
       };
       historico.unshift(nova);
@@ -457,6 +472,7 @@
       confirmado = true;
       marcarEtapas();
       $("#cl-protocolo-numero").textContent = protocolo;
+      $("#cl-protocolo-rotulo").textContent = devolucao ? "Coleta de devolução • Protocolo" : "Coleta agendada • Código de rastreio";
       $("#cl-protocolo").hidden = false;
       botaoConfirmar.hidden = true;
       $("#cl-rascunho").hidden = true;
@@ -468,7 +484,10 @@
       } catch {
         /* ignora */
       }
-      avisar("Coleta agendada", `Protocolo ${protocolo} • ${chegada()}. Acompanhe pelo histórico abaixo.`);
+      avisar(
+        devolucao ? "Coleta de devolução agendada" : "Coleta agendada",
+        `${devolucao ? "Protocolo" : "Código de rastreio"} ${protocolo} • ${chegada()}. Acompanhe pelo histórico abaixo.`,
+      );
     }, 900);
   });
 
@@ -487,6 +506,7 @@
   /* ---------------- rascunho ---------------- */
   function lerFormulario() {
     return {
+      tipo: tipoColeta(),
       planta: campos.planta.value,
       data: $('input[name="data"]:checked').value,
       janela: campos.janela.value,
@@ -503,6 +523,9 @@
   }
 
   function aplicarFormulario(r) {
+    const tipo = $(`input[name="tipo"][value="${r.tipo}"]`);
+    if (tipo) tipo.checked = true;
+    mostrarDicaTipo();
     if ([...campos.planta.options].some((o) => o.value === r.planta)) campos.planta.value = r.planta;
     const data = $(`input[name="data"][value="${r.data}"]`);
     if (data) data.checked = true;
@@ -544,18 +567,6 @@
     }
   } catch {
     /* sem rascunho */
-  }
-
-  // veio da cotação ("Contratar Coleta Imediata"): já traz volumes e peso
-  const daCotacao = new URLSearchParams(location.search);
-  const vCot = parseInt(daCotacao.get("v"), 10);
-  const pCot = parseFloat(daCotacao.get("p"));
-  if (!restaurou && vCot >= 1 && pCot > 0) {
-    campos.volumes.value = Math.min(vCot, 60);
-    campos.peso.value = milhar(Math.ceil(pCot));
-    const caixas = $('input[name="acond"][value="caixas"]');
-    if (caixas) caixas.checked = true;
-    setTimeout(() => avisar("Dados da cotação aplicados", "Volumes e peso vieram da sua cotação. Agora vincule as NF-e e confirme."), 400);
   }
 
   // coletas já confirmadas neste navegador continuam no histórico

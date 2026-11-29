@@ -11,7 +11,7 @@
 
   /* ======== CONFIGURAÇÃO ========
      Número da VelozLog com DDI + DDD, só dígitos (ex.: 55 41 99999-9999 → "5541999999999"). */
-  const NUMERO = "5541999999999"; // ⚠️ TROCAR pelo WhatsApp real da empresa
+  const NUMERO = "5545998032426";
   const MENSAGEM_PADRAO =
     "Olá! Vim pelo site da VelozLog e quero falar com um especialista sobre uma operação sob medida para a minha empresa.";
   const CHAVE_ESCOLHA = "velozlog:whatsapp-destino"; // "app" | "web"
