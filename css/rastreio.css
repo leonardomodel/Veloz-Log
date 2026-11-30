@@ -1375,3 +1375,15 @@
 .rt-linha-tempo:has(.rt-evento:not(.rt-evento-atual):hover) .rt-evento-atual:not(.rt-evento-ocorrencia) .rt-evento-local {
   color: var(--rt-texto);
 }
+
+/* consultando o banco (rastreio público): esconde os dados de exemplo do HTML e segura
+   as animações — quando os dados reais chegam, a barra e o histórico animam do início */
+.rt-carregando .rt-resumo,
+.rt-carregando .rt-historico,
+.rt-carregando .rt-info {
+  visibility: hidden;
+}
+.rt-carregando .rt-resumo *,
+.rt-carregando .rt-historico * {
+  animation: none !important;
+}

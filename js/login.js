@@ -2,8 +2,8 @@
    • CNPJ ou e-mail: o CNPJ ganha máscara automática e tem os dígitos verificadores conferidos
    • Senha: botão do "olho" mostra/oculta
    • "Lembrar este terminal": guarda SÓ o CNPJ/e-mail neste navegador (nunca a senha)
-   • Ainda não existe servidor de autenticação: em MODO_DEMONSTRACAO, CNPJ/e-mail e senha
-     válidos abrem o Portal B2B (portal.html) com dados de exemplo. Quando houver API, troque autenticar(). */
+   • Autenticação pelo Supabase (/js/banco.js): e-mail + senha, só com perfil ativo.
+     Sem o banco disponível, o login não abre o portal (falha fechado). */
 (() => {
   "use strict";
 
@@ -11,6 +11,8 @@
   const TELEFONE = "0800 700 8900";
 
   const $ = (s) => document.querySelector(s);
+  const escHtml = (t) =>
+    String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const form = $("#lg-form");
   if (!form) return;
 
@@ -151,28 +153,35 @@
     return !primeiroErro;
   }
 
-  /* ---------- autenticação ----------
-     Ainda sem servidor: em MODO_DEMONSTRACAO, qualquer CNPJ/e-mail e senha
-     válidos entram no portal com os dados de exemplo. Com uma API, troque por
-     um fetch e use MODO_DEMONSTRACAO = false. */
-  const MODO_DEMONSTRACAO = true;
+  /* ---------- autenticação (Supabase, /js/banco.js) ----------
+     E-mail + senha no Supabase Auth, e só entra quem tem perfil ATIVO (liberado por um admin).
+     Sem o banco (biblioteca não carregou, sem internet…) o login FALHA FECHADO:
+     nunca abre o portal sem conferir a senha. */
+  const DB = window.VelozDB || { configurado: false };
   const PAGINA_PORTAL = "/portal.html";
 
-  function autenticar(login) {
-    return new Promise((ok) =>
-      setTimeout(
-        () => ok({ liberado: MODO_DEMONSTRACAO, login }),
-        MODO_DEMONSTRACAO ? 900 : 1200,
-      ),
-    );
+  async function autenticar(login, chave) {
+    if (!DB.configurado) return { liberado: false, motivo: "rede" };
+    // o Supabase entra por e-mail: CNPJ ainda não serve de login
+    if (pareceCnpj(login)) return { liberado: false, motivo: "cnpj" };
+    const r = await DB.entrar(login, chave);
+    if (!r.ok) return { liberado: false, motivo: r.motivo, detalhe: r.detalhe };
+    // já traz os dados do portal (remessas, coletas…) antes de abrir a primeira tela
+    try {
+      await DB.sincronizar();
+    } catch (e) {
+      // o portal abre vazio e tenta de novo em segundo plano (nunca com dados de exemplo)
+      console.warn("[VelozDB] dados do portal não carregaram no login:", e.message || e);
+    }
+    return { liberado: true, login, perfil: r.perfil };
   }
 
-  function abrirPortal(login) {
+  function abrirPortal(login, perfil) {
     try {
       // o portal só abre com esta marca de sessão (some ao fechar o navegador)
       sessionStorage.setItem(
         "velozlog:sessao",
-        JSON.stringify({ login, desde: Date.now() }),
+        JSON.stringify({ login, desde: Date.now(), perfil: perfil || null }),
       );
     } catch {
       /* sem sessionStorage: o portal abre mesmo assim */
@@ -194,7 +203,7 @@
 
     if (resposta.liberado) {
       rotuloBotao.textContent = "Acesso liberado…";
-      abrirPortal(resposta.login);
+      abrirPortal(resposta.login, resposta.perfil);
       return;
     }
 
@@ -202,12 +211,35 @@
     botao.classList.remove("carregando");
     rotuloBotao.textContent = "Acessar Área do Cliente";
 
-    if (!resposta.liberado) {
-      mostrarAviso(
-        avisoContato(
-          "<strong>Acesso ainda não liberado para este cadastro.</strong> O Portal do Embarcador está em implantação.",
-        ),
-      );
+    switch (resposta.motivo) {
+      case "cnpj":
+        marcarErro(usuario, "Por enquanto, entre com o e-mail cadastrado.");
+        usuario.focus();
+        break;
+      case "credenciais":
+        marcarErro(senha, "E-mail ou chave de acesso incorretos.");
+        senha.select();
+        break;
+      case "confirmar":
+        mostrarAviso("<strong>Confirme o seu e-mail.</strong> Abra o link que enviamos para a sua caixa de entrada e tente de novo.");
+        break;
+      case "rede":
+        mostrarAviso(avisoContato("<strong>Não foi possível conectar ao servidor.</strong> Verifique a internet e tente de novo."));
+        break;
+      case "perfil-erro":
+        mostrarAviso(
+          avisoContato(
+          `<strong>Não foi possível ler o perfil desta conta.</strong> Detalhe técnico: ${escHtml(resposta.detalhe || "sem detalhe")}.`,
+          ),
+        );
+        break;
+      case "sem-perfil":
+        mostrarAviso(avisoContato("<strong>Esta conta ainda não tem perfil no portal.</strong> Um administrador precisa cadastrá-la e liberar o acesso."));
+        break;
+      default: // "inativo": conta existe, mas um admin ainda não liberou
+        mostrarAviso(
+          avisoContato("<strong>Acesso ainda não liberado para este cadastro.</strong> Um administrador precisa ativar a sua conta."),
+        );
     }
   });
 

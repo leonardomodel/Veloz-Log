@@ -74,13 +74,24 @@
 
   const codigoDe = (m) => dados.codigo(m); // código de rastreio VLZ-{CT-e}-{UF}
 
+  // EQUIPE VelozLog: "Lançar ocorrência" (próxima etapa do andamento) enquanto a carga não terminou
+  const ICONE_LANCAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7" /><circle cx="6" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></svg>';
+  function botaoLancar(m) {
+    if (!dados.ehEquipe || !m || !m.tipoAndamento || !dados.ETAPAS) return "";
+    const etapa = (dados.ETAPAS[m.tipoAndamento] || {})[m.etapaAtual];
+    if (!etapa || !etapa.proximas.length) return "";
+    return `<button type="button" class="gs-acao gs-acao-tratar" data-andamento="${esc(codigoDe(m))}" title="Etapa atual: ${esc(etapa.titulo)}">${ICONE_LANCAR}Lançar ocorrência</button>`;
+  }
+
   function linha(m) {
-    const codigo = codigoDe(m);
+    // escapado: o código vem do banco (montado com dados da carga) e vai para o HTML
+    const codigo = esc(codigoDe(m));
+    const cte = esc(m.cte);
     const temPod = m.status === "entregue" && m.pod;
     const acao = temPod
-      ? `<button type="button" class="gs-acao gs-acao-pod" data-pod-abrir="${m.cte}">${ICONES.pod}Ver POD</button>`
-      : `<a class="gs-acao" href="/rastreio.html?codigo=${codigo}&de=gestao">${ICONES.alvo}Rastrear</a>`;
-    return `<tr class="gs-entrando${temPod ? " gs-com-pod" : ""}"${temPod ? ` data-pod-abrir="${m.cte}"` : ""}>
+      ? `<button type="button" class="gs-acao gs-acao-pod" data-pod-abrir="${cte}">${ICONES.pod}Ver POD</button>`
+      : `<a class="gs-acao" href="/rastreio.html?codigo=${encodeURIComponent(codigoDe(m))}&de=gestao">${ICONES.alvo}Rastrear</a>`;
+    return `<tr class="gs-entrando${temPod ? " gs-com-pod" : ""}"${temPod ? ` data-pod-abrir="${cte}"` : ""}>
       <td>
         <div class="gs-doc">
           <strong>${codigo}</strong>
@@ -105,6 +116,7 @@
       <td class="gs-prev ${dados.grupo(m)}"><strong>${esc(m.prev)}</strong><small>${esc(m.prevNota)}</small></td>
       <td>
         <div class="gs-acoes">
+          ${botaoLancar(m)}
           ${acao}
         </div>
       </td>
@@ -153,7 +165,7 @@
     const encerrada = dados.ESTADOS_OC[o.estado].fase === "encerrada";
     const whats = `Olá, Torre VelozLog! Quero acompanhar a ocorrência ${o.protocolo} (${o.tipo}) da carga ${o.codigo}.`;
     return `
-      <button type="button" class="gs-acao ${encerrada ? "" : "gs-acao-tratar"}" data-oc-tratar="${esc(o.protocolo)}">${encerrada ? "Ver andamento" : "Tratar ocorrência"}</button>
+      <button type="button" class="gs-acao ${encerrada ? "" : "gs-acao-tratar"}" data-oc-tratar="${esc(o.protocolo)}">${encerrada || (dados.modoBanco && !dados.ehEquipe) ? "Ver andamento" : "Tratar ocorrência"}</button>
       ${rastrear ? `<a class="gs-acao" href="/rastreio.html?codigo=${encodeURIComponent(o.codigo)}&de=gestao">${ICONES.alvo}Rastrear carga</a>` : ""}
       <a class="gs-acao" href="#" data-whatsapp="${esc(whats)}">Acompanhar</a>`;
   }
@@ -250,6 +262,7 @@
       <p class="gs-coleta-nota">Coletas ainda não têm CT-e: os manifestos aparecem nesta tabela depois que a carga é recebida no hub.</p>
       <div class="gs-acoes gs-coleta-acoes">
         <a class="gs-acao gs-acao-tratar" href="/rastreio.html?codigo=${encodeURIComponent(c.codigoRastreio)}&de=gestao">${ICONES.alvo}Rastrear coleta</a>
+        ${botaoLancar(c)}
         <a class="gs-acao" href="/portal-coleta.html#cl-historico">Ver em Solicitar Coleta</a>
         ${acoesOcorrencia ? `<span class="gs-coleta-separador" aria-hidden="true"></span>${acoesOcorrencia}` : ""}
       </div>`;

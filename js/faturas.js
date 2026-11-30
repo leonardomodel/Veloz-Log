@@ -9,6 +9,10 @@
 (() => {
   "use strict";
 
+  // logado pelo banco: nome da empresa do usuário; demonstração: Indústrias ABC
+  const CONTA = window.VelozManifestos && window.VelozManifestos.conta;
+  const NOME_EMPRESA = (CONTA && CONTA.empresa && (CONTA.empresa.razao_social || CONTA.empresa.nome_fantasia)) || "Indústrias Metalúrgicas ABC";
+
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (t) =>
@@ -612,7 +616,7 @@
       `${cabecalhoDoc("Boleto Bancário (DDA)", "Itaú Unibanco S.A. • 341-7")}
       <dl class="fa-doc-grade">
         <div><dt>Beneficiário</dt><dd>VelozLog Transportes e Logística Ltda.</dd></div>
-        <div><dt>Pagador</dt><dd>Indústrias Metalúrgicas ABC</dd></div>
+        <div><dt>Pagador</dt><dd>${esc(NOME_EMPRESA)}</dd></div>
         <div><dt>Vencimento</dt><dd class="fa-laranja">${dataBr(f.venc)}</dd></div>
         <div><dt>Valor do Documento</dt><dd>${reais(f.valor)}</dd></div>
         <div><dt>Nosso Número</dt><dd class="fa-mono">${esc(f.boleto)}</dd></div>
@@ -658,7 +662,7 @@
       `Espelho da Fatura • ${codigoFatura(f)}`,
       `${cabecalhoDoc(`Fatura ${codigoFatura(f)}`, `${periodo(f)} • ${f.q}ª Quinzena`)}
       <dl class="fa-doc-grade">
-        <div><dt>Cliente</dt><dd>Indústrias Metalúrgicas ABC</dd></div>
+        <div><dt>Cliente</dt><dd>${esc(NOME_EMPRESA)}</dd></div>
         <div><dt>Vencimento</dt><dd>${dataBr(f.venc)}</dd></div>
         <div><dt>Boleto</dt><dd class="fa-mono">Itaú nº ${esc(f.boleto)}</dd></div>
         <div><dt>Situação</dt><dd>${situacao(f) === "liquidado" ? "Liquidada" : "Em aberto"}</dd></div>

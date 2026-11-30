@@ -2143,3 +2143,12 @@
     white-space: nowrap;
   }
 }
+
+/* dica abaixo do tipo de ocorrência: tipos válidos para a fase da carga */
+.gs-oc-dica-tipo {
+  font-size: 12px;
+  color: var(--pt-texto-suave);
+}
+.gs-oc-dica-tipo:empty {
+  display: none;
+}

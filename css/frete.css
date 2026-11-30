@@ -1935,3 +1935,11 @@ body:has(dialog[open]) {
 .fr-link[hidden] {
   display: none;
 }
+.fr-pedido-erro {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12.5px;
+}

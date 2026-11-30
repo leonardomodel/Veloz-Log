@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administração | Portal B2B VelozLog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <!-- estrutura do portal (menu lateral, topo, cartões) -->
+  <link rel="stylesheet" href="/css/portal.css">
+  <!-- mesmos componentes das outras telas: cabeçalho e abas (faturas), tabela e janelas (gestão) -->
+  <link rel="stylesheet" href="/css/faturas.css">
+  <link rel="stylesheet" href="/css/gestao.css">
+  <!-- só desta tela (prefixo ad-) -->
+  <link rel="stylesheet" href="/css/admin.css">
+  <!-- só o ADMIN abre esta tela (sem login → login; sem ser admin → visão geral).
+       Quem protege os dados de verdade é o banco (funções admin_… e regras RLS). -->
+  <script>
+    try {
+      var s = JSON.parse(sessionStorage.getItem("velozlog:sessao") || "null");
+      if (!s) location.replace("/login.html");
+      else if (!s.perfil || s.perfil.papel !== "admin") location.replace("/portal.html");
+    } catch (e) { location.replace("/login.html"); }
+  </script>
+</head>
+
+<body class="pt-corpo">
+  <div class="pt-app">
+
+    <!-- MENU LATERAL (partials/portal-lateral.tpl) -->
+    <div data-include="portal-lateral"></div>
+
+    <div class="pt-principal">
+
+      <!-- TOPO (partials/portal-topo.tpl) -->
+      <div data-include="portal-topo"></div>
+
+      <main class="pt-conteudo">
+
+        <!-- ===== CABEÇALHO ===== -->
+        <section class="fa-cabeca">
+          <div class="fa-titulo">
+            <p class="fa-trilha">Portal B2B <span aria-hidden="true">›</span> <b>Administração</b></p>
+            <h1>Administração do Portal</h1>
+            <p>Cadastre usuários e permissões, clientes B2B, caminhões da frota e motoristas. Tudo o que é salvo aqui vale na hora para o portal, o rastreio e a Torre de Controle.</p>
+          </div>
+          <div class="fa-cabeca-botoes">
+            <button type="button" class="fa-btn fa-btn-claro" id="ad-atualizar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8" /><path d="M18.5 2v3.8h-3.8M5.5 22v-3.8h3.8" /></svg>
+              Atualizar
+            </button>
+            <button type="button" class="fa-btn fa-btn-laranja" id="ad-novo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></svg>
+              <span id="ad-novo-texto">Novo usuário</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ===== INDICADORES ===== -->
+        <section class="ad-kpis" aria-label="Resumo dos cadastros">
+          <article class="pt-cartao ad-kpi"><small>Usuários ativos</small><strong id="ad-kpi-usuarios">—</strong><span id="ad-kpi-usuarios-pe">carregando…</span></article>
+          <article class="pt-cartao ad-kpi"><small>Clientes B2B</small><strong id="ad-kpi-clientes">—</strong><span id="ad-kpi-clientes-pe">carregando…</span></article>
+          <article class="pt-cartao ad-kpi"><small>Frota ativa</small><strong id="ad-kpi-frota">—</strong><span id="ad-kpi-frota-pe">carregando…</span></article>
+          <article class="pt-cartao ad-kpi"><small>Motoristas ativos</small><strong id="ad-kpi-motoristas">—</strong><span id="ad-kpi-motoristas-pe">carregando…</span></article>
+        </section>
+
+        <!-- ===== ABAS ===== -->
+        <div class="fa-abas" role="tablist" aria-label="Cadastros" id="ad-abas">
+          <button type="button" role="tab" aria-selected="true" data-aba="usuarios">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.9-3.4 3.4-5.3 6.5-5.3s5.6 1.9 6.5 5.3M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.6 3.1 2.3 3.6 5.2" /></svg>
+            Usuários <span class="fa-aba-num" data-num="usuarios">0</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-aba="clientes" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V8l6 3V8l6 3V4h6v17z" /><path d="M3 21h18" /></svg>
+            Clientes B2B <span class="fa-aba-num" data-num="clientes">0</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-aba="frota" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7" /><circle cx="6" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></svg>
+            Frota <span class="fa-aba-num" data-num="frota">0</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-aba="motoristas" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2" /><circle cx="9" cy="12.5" r="2" /><path d="M6 17c.6-1.3 1.7-2 3-2s2.4.7 3 2M14.5 11h3.5M14.5 14h2.5" /></svg>
+            Motoristas <span class="fa-aba-num" data-num="motoristas">0</span>
+          </button>
+        </div>
+
+        <!-- ===== LISTA DA ABA ATUAL (montada pelo /js/admin.js) ===== -->
+        <section class="pt-cartao gs-tabela-cartao ad-painel" aria-live="polite">
+          <div class="ad-barra">
+            <label class="gs-busca ad-busca">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+              <input type="search" id="ad-busca" placeholder="Buscar por nome, e-mail, CNPJ, placa ou CPF" aria-label="Buscar nos cadastros">
+            </label>
+            <label class="ad-inativos"><input type="checkbox" id="ad-inativos"> Mostrar inativos</label>
+          </div>
+          <div class="gs-rolagem">
+            <table class="gs-tabela ad-tabela">
+              <thead id="ad-cabecalho"></thead>
+              <tbody id="ad-linhas"></tbody>
+            </table>
+          </div>
+          <p class="ad-vazio" id="ad-vazio" hidden></p>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================== JANELA: CADASTRO (montada pelo /js/admin.js) ===================== -->
+  <dialog class="gs-oc-janela" id="ad-janela" aria-labelledby="ad-janela-titulo">
+    <form id="ad-form" novalidate>
+      <header class="gs-oc-janela-topo">
+        <span class="gs-oc-janela-icone gs-trat-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4.5" /></svg>
+        </span>
+        <div>
+          <h2 id="ad-janela-titulo">Novo cadastro</h2>
+          <p id="ad-janela-sub">Preencha os dados e salve.</p>
+        </div>
+        <button type="button" class="gs-oc-fechar" data-ad-fechar aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="gs-oc-corpo" id="ad-campos"></div>
+      <p class="ad-erro-geral" id="ad-erro" role="alert" hidden></p>
+
+      <footer class="gs-oc-rodape">
+        <button type="button" class="gs-oc-btn-texto" data-ad-fechar>Cancelar</button>
+        <button type="submit" class="gs-exportar" id="ad-salvar">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="/js/whatsapp.js"></script>
+  <script src="/js/layout.js"></script>
+  <!-- banco (Supabase): logado, os dados do portal vêm dele -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+  <script src="/js/banco.js"></script>
+  <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
+  <script src="/js/precos.js"></script>
+  <script src="/js/manifestos.js"></script>
+  <script src="/js/portal-base.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+
+</html>

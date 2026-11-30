@@ -48,8 +48,6 @@
   const params = new URLSearchParams(location.search);
   const codigo = (params.get("codigo") || "").trim().toUpperCase();
   const veioDe = VOLTAR[params.get("de")] || null;
-  const manifesto =
-    codigo && window.VelozManifestos ? window.VelozManifestos.buscar(codigo) : null;
 
   // 0) Nav carregada pelo layout.js: deixa "Rastreamento" ativo nesta página
   //    (o layout.js só marca links sem #, e o de Rastreamento tem #rastreamento)
@@ -61,10 +59,6 @@
       }
     });
   });
-
-  // 1) código na página — sempre no formato de rastreio VLZ-{CT-e}-{UF}
-  if (codigo)
-    definir("codigo", manifesto ? window.VelozManifestos.codigo(manifesto) : codigo);
 
   // 2) vindo do portal (monitoramento ou gestão): trilha e "voltar" apontam para lá
   if (veioDe) {
@@ -78,18 +72,39 @@
     definir("voltar-texto", veioDe.texto);
   }
 
-  // 3) dados do manifesto
-  if (manifesto) preencher(manifesto);
-  else naoEncontrado();
+  // 3) dados da carga. Visitante sem login com o banco ligado: consulta o banco
+  //    (rastreio público); logado ou sem banco: busca local. Enquanto consulta,
+  //    os dados de exemplo do HTML ficam escondidos (rastreio.css: .rt-carregando).
+  const VM = window.VelozManifestos;
+  const consulta = !codigo || !VM
+    ? Promise.resolve(null)
+    : VM.buscarNoBanco
+      ? VM.buscarNoBanco(codigo)
+      : Promise.resolve(VM.buscar(codigo));
+  document.body.classList.add("rt-carregando");
+  let indisponivel = false; // banco fora do ar: avisa (não mostra demonstração)
+  consulta
+    .catch((e) => {
+      indisponivel = !!(e && e.indisponivel);
+      return null;
+    })
+    .then((manifesto) => {
+      document.body.classList.remove("rt-carregando");
+      // 1) código na página — sempre no formato de rastreio VLZ-{CT-e}-{UF}
+      if (codigo) definir("codigo", manifesto ? VM.codigo(manifesto) : codigo);
+      if (manifesto) preencher(manifesto);
+      else naoEncontrado();
 
-  // "Falar com atendimento": WhatsApp já com o código da carga
-  const atendimento = $(".rt-suporte-btn");
-  if (atendimento) {
-    const cod = manifesto ? window.VelozManifestos.codigo(manifesto) : codigo;
-    atendimento.dataset.whatsapp = cod
-      ? `Olá! Preciso de ajuda com a entrega de código ${cod}.`
-      : "Olá! Preciso de ajuda para rastrear uma entrega.";
-  }
+      // "Falar com atendimento": WhatsApp já com o código da carga
+      const atendimento = $(".rt-suporte-btn");
+      if (atendimento) {
+        const cod = manifesto ? VM.codigo(manifesto) : codigo;
+        atendimento.dataset.whatsapp = cod
+          ? `Olá! Preciso de ajuda com a entrega de código ${cod}.`
+          : "Olá! Preciso de ajuda para rastrear uma entrega.";
+      }
+      animarPorcentagem();
+    });
 
   /* ---------- comprovante de entrega (POD): ver e baixar ----------
      Só para pedidos entregues. A janela mostra o canhoto assinado e os dados da baixa;
@@ -192,7 +207,9 @@
   // sem código, ou código que não existe: não mostra dados de exemplo
   function naoEncontrado() {
     document.title = "Rastreio não encontrado | VelozLog";
-    const texto = codigo
+    const texto = indisponivel
+      ? "Não foi possível consultar o rastreio agora. Tente de novo em alguns instantes ou fale com a Torre de Controle: 0800 700 8900."
+      : codigo
       ? `Não encontramos nenhuma carga com o código <strong>${esc(codigo)}</strong>. Confira o código no seu CT-e ou no e-mail de despacho (formato VLZ-000000-UF) ou o protocolo da coleta (COL-0000-0000) e tente de novo.`
       : "Nenhum código informado. Volte e digite o código de rastreio ou o número do CT-e.";
     const resumo = $(".rt-resumo");
@@ -366,7 +383,7 @@
         agora,
       );
       recente = Math.min(recente, agora - 40 * 60000, primeiraOc - 20 * 60000);
-      let antigo = Math.min(emDia(Math.min(original.dias || 0, 0), 8, 0), recente - 60 * 60000);
+      let antigo = Math.min(emDia(Math.min(original.dias || 0, 0) - 1, 8, 0), recente - 60 * 60000);
       const passo = eventos.length > 1 ? (recente - antigo) / (eventos.length - 1) : 0;
       eventos.forEach((ev, i) => (ev.ts = Math.round(recente - passo * i)));
     }
@@ -539,29 +556,91 @@
     // cópia: as ocorrências do cliente entram na lista sem alterar os dados originais
     if (Array.isArray(m.eventos) && m.eventos.length) return [...m.eventos];
 
-    const coleta = {
-      titulo: "Coleta realizada",
-      local: ORIGEM.sub,
-      texto: `Mercadoria da NF ${m.nf} coletada e integrada à operação.`,
+    /* SEQUÊNCIA COMPLETA DA OPERAÇÃO (ocorrências de rastreio, da mais antiga à mais recente):
+       pedido registrado → NF-e emitida → veículo alocado → em trânsito para coleta →
+       coleta realizada → recebida no CD → aguardando despacho → despacho realizado →
+       em trânsito → chegada à base de destino → saiu para entrega → entrega realizada.
+       Cada situação mostra os eventos até onde a carga chegou (o último é o atual). */
+    const temNf = m.nf && !/vincular|—/i.test(m.nf);
+    const PASSOS = {
+      pedido: {
+        titulo: "Pedido registrado",
+        local: "Portal B2B VelozLog",
+        texto: `Pedido ${m.pedido && m.pedido !== "—" ? m.pedido + " " : ""}registrado para ${destino}.`,
+      },
+      nf: temNf
+        ? { titulo: "NF-e emitida", local: ORIGEM.sub, texto: `NF-e ${m.nf} emitida e vinculada ao CT-e ${m.cte}.` }
+        : { titulo: "Aguardando NF-e", local: ORIGEM.sub, texto: "Pedido aguardando a emissão da nota fiscal pelo embarcador." },
+      veiculo: {
+        titulo: "Veículo alocado para coleta",
+        local: "Torre de Controle VelozLog",
+        texto: `Veículo e motorista designados para a coleta (${m.mod}).`,
+      },
+      transitoColeta: {
+        titulo: "Em trânsito para coleta",
+        local: `A caminho de ${ORIGEM.nome}`,
+        texto: "Motorista a caminho do ponto de coleta, dentro da janela agendada.",
+      },
+      coleta: {
+        titulo: "Coleta realizada",
+        local: ORIGEM.sub,
+        texto: `Mercadoria${temNf ? ` da NF ${m.nf}` : ""} coletada: ${m.vols || "—"} volume(s), ${m.kg ? Number(m.kg).toLocaleString("pt-BR") + " kg" : "peso a conferir"}.`,
+      },
+      noHub: {
+        titulo: "Carga recebida no CD",
+        local: ORIGEM.nome,
+        texto: "Conferência de peso, cubagem e volumes finalizada no centro de distribuição.",
+      },
+      aguardandoDespacho: {
+        titulo: "Aguardando despacho",
+        local: ORIGEM.nome,
+        texto: `Carga em triagem e roteirização para ${destino}.`,
+      },
+      despacho: {
+        titulo: "Despacho realizado",
+        local: ORIGEM.nome,
+        texto: `CT-e ${m.cte} e MDF-e emitidos. Carga lacrada e liberada para transferência (${m.mod}).`,
+      },
+      transito: {
+        titulo: "Em trânsito",
+        local: `${m.local || "Rodovia"} • A caminho de ${destino}`,
+        texto: `${m.obs ? m.obs + ". " : ""}Carga em viagem para o destino.`,
+      },
+      chegadaBase: {
+        titulo: "Chegada à base de destino",
+        local: destino,
+        texto: "Carga conferida e roteirizada para a entrega final.",
+      },
+      saiu: {
+        titulo: "Saiu para entrega",
+        local: `${m.local} (${m.uf})`,
+        texto: `${m.obs ? m.obs + ". " : ""}Previsão: ${String(m.eta || "").toLowerCase()}.`,
+      },
     };
-    const noHub = {
-      titulo: "Carga recebida no hub",
-      local: ORIGEM.nome,
-      texto: "Conferência de peso e cubagem finalizada no centro de distribuição.",
-    };
-    const saidaHub = {
-      titulo: "Saída do centro de distribuição",
-      local: ORIGEM.nome,
-      texto: `Carga liberada para transferência rodoviária (${m.mod}).`,
-    };
-
-    const chegadaBase = {
-      titulo: "Chegada à base de destino",
-      local: destino,
-      texto: "Carga conferida e roteirizada para a entrega final.",
-    };
+    const ate = (...chaves) => chaves.map((k) => PASSOS[k]).reverse(); // mais recente primeiro
+    const ATE_DESPACHO = ["pedido", "nf", "veiculo", "transitoColeta", "coleta", "noHub", "aguardandoDespacho", "despacho"];
 
     switch (m.status) {
+      case "coleta":
+        // aguardando coleta: o último passo é o veículo indo até o ponto de coleta
+        return ate("pedido", "nf", "veiculo", "transitoColeta");
+      case "hub":
+        return [
+          { titulo: m.rotulo && !/hub|cd|distribui/i.test(m.rotulo) ? m.rotulo : "Aguardando despacho", local: m.local || ORIGEM.nome, texto: `Carga em cross-docking, seguindo para ${destino}.` },
+          ...ate("pedido", "nf", "veiculo", "transitoColeta", "coleta", "noHub"),
+        ];
+      case "entrega":
+        return [PASSOS.saiu, ...ate(...ATE_DESPACHO, "transito", "chegadaBase")];
+      case "ocorrencia":
+        return [
+          {
+            titulo: `Ocorrência: ${m.rotulo}`,
+            local: `${m.local} (${m.uf})`,
+            texto: `${m.obs}. ${m.prev} — ${String(m.prevNota || "").toLowerCase()}.`,
+            tipo: "ocorrencia",
+          },
+          ...ate(...ATE_DESPACHO, "transito", "chegadaBase", "saiu"),
+        ];
       case "entregue":
         return [
           {
@@ -571,88 +650,31 @@
               ? `Recebido por ${m.pod.recebedor} em ${m.pod.carimbo}. Comprovante digital (POD) autenticado.`
               : "Entrega confirmada pelo destinatário.",
           },
-          chegadaBase,
-          saidaHub,
-          noHub,
-          coleta,
-        ];
-      case "ocorrencia":
-        return [
-          {
-            titulo: `Ocorrência: ${m.rotulo}`,
-            local: `${m.local} (${m.uf})`,
-            texto: `${m.obs}. ${m.prev} — ${m.prevNota.toLowerCase()}.`,
-          },
-          chegadaBase,
-          saidaHub,
-          noHub,
-          coleta,
-        ];
-      case "coleta":
-        return [
-          {
-            titulo: "Aguardando coleta",
-            local: m.local,
-            texto: `Coleta agendada — ${m.obs}.`,
-          },
-          {
-            titulo: "Pedido registrado",
-            local: "Portal B2B • Ind. ABC",
-            texto: `Manifesto CTE-${m.cte} emitido para ${destino}.`,
-          },
-        ];
-      case "hub":
-        return [
-          {
-            titulo: m.rotulo,
-            local: m.local,
-            texto: `Carga em cross-docking, seguindo para ${destino}.`,
-          },
-          noHub,
-          coleta,
-        ];
-      case "entrega":
-        return [
-          {
-            titulo: "Saiu para entrega",
-            local: `${m.local} (${m.uf})`,
-            texto: `${m.obs}. Previsão: ${m.eta.toLowerCase()}.`,
-          },
-          chegadaBase,
-          saidaHub,
-          noHub,
-          coleta,
+          ...ate(...ATE_DESPACHO, "transito", "chegadaBase", "saiu"),
         ];
       default: // transito
-        return [
-          {
-            titulo: "Carga em trânsito",
-            local: `${m.local} • A caminho de ${destino}`,
-            texto: `${m.obs}. Sua carga segue viagem para o destino.`,
-          },
-          saidaHub,
-          noHub,
-          coleta,
-        ];
+        return [PASSOS.transito, ...ate(...ATE_DESPACHO)];
     }
   }
 
   // 4) porcentagem contando junto com a barra (mesmo tempo do CSS: 2.2s)
-  const numero = $('[data-rt="porcentagem"]');
-  const barra = $(".rt-barra-preenchida");
-  if (!numero || !barra) return;
+  function animarPorcentagem() {
+    const numero = $('[data-rt="porcentagem"]');
+    const barra = $(".rt-barra-preenchida");
+    if (!numero || !barra) return;
 
-  const alvo = Number(barra.dataset.progresso) || 75;
-  const duracao = 2200;
-  let inicio = null;
-  numero.textContent = 0;
+    const alvo = Number(barra.dataset.progresso) || 75;
+    const duracao = 2200;
+    let inicio = null;
+    numero.textContent = 0;
 
-  const contar = (agora) => {
-    if (!inicio) inicio = agora;
-    const t = Math.min((agora - inicio) / duracao, 1);
-    numero.textContent = Math.round(alvo * (1 - Math.pow(1 - t, 3)));
-    if (t < 1) requestAnimationFrame(contar);
-  };
+    const contar = (agora) => {
+      if (!inicio) inicio = agora;
+      const t = Math.min((agora - inicio) / duracao, 1);
+      numero.textContent = Math.round(alvo * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(contar);
+    };
 
-  setTimeout(() => requestAnimationFrame(contar), 150);
+    setTimeout(() => requestAnimationFrame(contar), 150);
+  }
 })();

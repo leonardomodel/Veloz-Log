@@ -316,6 +316,13 @@
   const escHtml = (t) =>
     String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  function avisarIndisponivel() {
+    vazioTitulo.textContent = "Rastreio indisponível";
+    vazioTexto.textContent = "Não foi possível consultar o rastreio agora. Tente de novo em alguns instantes ou fale com a Torre de Controle: 0800 700 8900.";
+    if (resultado.classList.contains("ativo")) mostrarEstado("vazio");
+    sinalizarErro();
+  }
+
   function avisarNaoEncontrado(codigo) {
     vazioTitulo.textContent = "Código não encontrado";
     vazioTexto.innerHTML = `Não encontramos nenhuma carga com <strong>${escHtml(codigo)}</strong>. Confira o código no seu CT-e ou e-mail de despacho (formato VLZ-000000-UF) ou o protocolo da coleta (COL-0000-0000) e tente de novo.`;
@@ -335,9 +342,15 @@
     botao.classList.add("carregando");
     rotuloBotao.textContent = "Buscando…";
 
-    setTimeout(() => {
-      const dados = window.VelozManifestos;
-      if (dados && !dados.buscar(codigo)) {
+    // banco ligado e visitante sem login: consulta o banco (rastreio público);
+    // logado ou sem banco: busca local. A espera mínima mantém a animação de "Buscando…".
+    const dados = window.VelozManifestos;
+    const consulta = dados && dados.buscarNoBanco ? dados.buscarNoBanco(codigo) : Promise.resolve(dados && dados.buscar(codigo));
+    Promise.all([consulta.catch((e) => (e && e.indisponivel ? { indisponivel: true } : null)), new Promise((ok) => setTimeout(ok, TEMPO_BUSCA))]).then(([achado]) => {
+      if (achado && achado.indisponivel) {
+        // banco fora do ar: avisa, em vez de mostrar dados de exemplo como se fossem a carga
+        avisarIndisponivel();
+      } else if (dados && !achado) {
         // código que não existe: avisa, em vez de mostrar dados de exemplo
         avisarNaoEncontrado(codigo);
       } else {
@@ -349,7 +362,7 @@
       botao.classList.remove("carregando");
       rotuloBotao.textContent = "Rastrear";
       buscando = false;
-    }, TEMPO_BUSCA);
+    });
   }
 
   form.addEventListener("submit", (e) => {

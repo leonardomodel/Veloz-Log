@@ -31,6 +31,12 @@
     contato: $("#gs-oc-contato"),
     descricao: $("#gs-oc-descricao"),
   };
+  // logado pelo banco: o contato de retorno já vem com o nome do usuário (e o telefone da empresa)
+  if (dados.conta && dados.conta.perfil && campos.contato) {
+    const tel = dados.conta.empresa && dados.conta.empresa.telefone;
+    // defaultValue: o form.reset() ao abrir a janela volta para este valor (e não para o do HTML)
+    campos.contato.defaultValue = campos.contato.value = [dados.conta.perfil.nome, tel].filter(Boolean).join(" • ");
+  }
   const arquivos = $("#gs-oc-arquivos");
   const miniaturas = $("#gs-oc-miniaturas");
   let fotos = []; // { nome, url }
@@ -38,8 +44,83 @@
   // carga pelo que foi digitado: código de envio (VLZ-…), CT-e ou protocolo de coleta (COL-…).
   // Volta a SITUAÇÃO ATUAL (com ocorrência tratada aplicada) ou null.
   const cargaDe = (texto) => (String(texto || "").trim() ? dados.buscar(texto) : null);
-  // pedido finalizado (entregue / devolvido) ou coleta concluída: não recebe ocorrência
-  const finalizada = (m) => !!m && m.status === "entregue";
+  /* ---------- FASE DA CARGA × TIPO DE OCORRÊNCIA ----------
+     Cada tipo só vale nas fases em que faz sentido (ex.: "Destinatário ausente" só quando a
+     carga saiu para entrega). A MESMA tabela está no banco (supabase/09-ocorrencias-por-fase.sql),
+     que confere de novo ao registrar.
+       antes_coleta · no_cd · transito · entrega · entregue (até 7 dias) — pedido VLZ
+       col_antes · col_depois — devolução COL (antes / depois de coletar no destinatário) */
+  const DIAS_APOS_ENTREGA = 7;
+  const TIPOS_FASES = {
+    "Destinatário ausente": ["entrega"],
+    "Estabelecimento fechado": ["entrega"],
+    "Recusa pelo destinatário": ["entrega"],
+    "Atraso na entrega": ["no_cd", "transito", "entrega"],
+    "Entrega em local diferente do combinado": ["entrega", "entregue"],
+    "Endereço errado ou incompleto": ["antes_coleta", "no_cd", "transito", "entrega"],
+    "Número do endereço errado": ["antes_coleta", "no_cd", "transito", "entrega"],
+    "Destinatário não localizado / mudou-se": ["transito", "entrega"],
+    "Telefone de contato errado": ["antes_coleta", "no_cd", "transito", "entrega"],
+    "Avaria na mercadoria": ["no_cd", "transito", "entrega", "entregue"],
+    "Embalagem violada": ["no_cd", "transito", "entrega", "entregue"],
+    "Falta de volumes": ["no_cd", "transito", "entrega", "entregue"],
+    "Quantidade de volumes divergente": ["no_cd", "transito", "entrega", "entregue"],
+    "Volume trocado (mercadoria de outro cliente)": ["entrega", "entregue"],
+    "Extravio / carga não recebida": ["no_cd", "transito", "entrega"],
+    "Divergência na NF-e": ["antes_coleta", "no_cd", "transito"],
+    "NF-e ausente ou cancelada": ["antes_coleta", "no_cd"],
+    "Canhoto não devolvido / POD pendente": ["entregue"],
+    "Coleta não realizada": ["antes_coleta", "col_antes"],
+    "Coleta com atraso": ["antes_coleta", "col_antes"],
+    "Veículo inadequado para a carga": ["antes_coleta", "col_antes"],
+    "Devolução não coletada": ["col_antes"],
+    "Devolução com avaria": ["col_depois"],
+    "Devolução com volumes faltando": ["col_depois"],
+    "Devolução sem NF-e de retorno": ["col_antes", "col_depois"],
+    "Devolução recusada no recebimento": ["col_depois"],
+    "Atraso no retorno da devolução": ["col_depois"],
+    Outro: ["antes_coleta", "no_cd", "transito", "entrega", "entregue", "col_antes", "col_depois"],
+  };
+  const NOME_FASE = {
+    antes_coleta: "aguardando coleta",
+    no_cd: "no centro de distribuição",
+    transito: "em trânsito",
+    entrega: "saiu para entrega",
+    entregue: "entregue (até 7 dias)",
+    col_antes: "devolução aguardando coleta",
+    col_depois: "devolução a caminho do CD",
+  };
+  // fase da carga (situação atual, com ocorrências já tratadas aplicadas). null = não aceita mais
+  function faseDa(m) {
+    if (!m) return null;
+    const devolucao = m.ehColeta && (m.tipoAndamento === "devolucao" || /^COL/.test(m.codigoRastreio || ""));
+    if (devolucao) {
+      if (m.status === "entregue") return null; // recebida no CD: concluída
+      return m.situacaoPropria && m.situacaoPropria.etapa >= 1 ? "col_depois" : "col_antes";
+    }
+    if (m.ehColeta) return "antes_coleta"; // coleta para envio antiga (ainda não virou pedido)
+    switch (m.status) {
+      case "coleta":
+        return "antes_coleta";
+      case "hub":
+        return "no_cd";
+      case "transito":
+        return "transito";
+      case "entrega":
+      case "ocorrencia":
+        return "entrega";
+      case "entregue": {
+        // reclamação pós-entrega (avaria, falta, canhoto…) só até 7 dias depois
+        const quando = m.entregueEm ? Date.parse(m.entregueEm) : null;
+        return !quando || Date.now() - quando <= DIAS_APOS_ENTREGA * 86400000 ? "entregue" : null;
+      }
+      default:
+        return "transito";
+    }
+  }
+  const tiposDaFase = (fase) => Object.keys(TIPOS_FASES).filter((t) => TIPOS_FASES[t].includes(fase));
+  // finalizada = não aceita nenhuma ocorrência (devolução concluída ou entregue há mais de 7 dias)
+  const finalizada = (m) => !!m && !faseDa(m);
   // volumes da carga (a coleta guarda "6 Paletes")
   const volumesDe = (m) => (m ? Number(m.vols) || parseInt(m.vol, 10) || 0 : 0);
 
@@ -77,7 +158,11 @@
       const m = cargaDe(campos.carga.value);
       return !!m && !finalizada(m);
     },
-    tipo: () => !!campos.tipo.value,
+    tipo: () => {
+      if (!campos.tipo.value) return false;
+      const fase = faseDa(cargaDe(campos.carga.value));
+      return !fase || (TIPOS_FASES[campos.tipo.value] || []).includes(fase);
+    },
     quando: () => {
       const d = new Date(campos.quando.value);
       return !isNaN(d) && d.getTime() <= Date.now() + 60000;
@@ -102,7 +187,14 @@
         ? "Informe o código da carga."
         : !m
           ? "Código não encontrado. Use o código de envio (VLZ-…), o CT-e ou o protocolo de coleta (COL-…)."
-          : "Esta carga já foi finalizada (entregue) e não aceita ocorrência.";
+          : "Esta carga já foi finalizada e não aceita mais ocorrência (entregue há mais de 7 dias ou devolução concluída).";
+    }
+    if (nome === "tipo") {
+      const fase = faseDa(cargaDe(campos.carga.value));
+      $(".gs-oc-erro", caixa).textContent =
+        mostrar && campos.tipo.value && fase
+          ? `"${campos.tipo.value}" não se aplica a uma carga ${NOME_FASE[fase]}. Escolha um tipo da lista.`
+          : "Escolha o tipo de ocorrência.";
     }
     caixa.classList.toggle("gs-oc-invalido", mostrar);
     $(".gs-oc-erro", caixa).hidden = !mostrar;
@@ -116,6 +208,25 @@
       }),
     ),
   );
+
+  // tipos de ocorrência: só os que fazem sentido na fase da carga escolhida
+  const dicaTipo = document.createElement("small");
+  dicaTipo.className = "gs-oc-dica-tipo";
+  campos.tipo.insertAdjacentElement("afterend", dicaTipo);
+  function filtrarTipos() {
+    const fase = faseDa(cargaDe(campos.carga.value));
+    const validos = fase ? tiposDaFase(fase) : null;
+    [...campos.tipo.options].forEach((o) => {
+      if (!o.value) return;
+      const ok = !validos || validos.includes(o.value);
+      o.hidden = !ok;
+      o.disabled = !ok;
+    });
+    [...campos.tipo.querySelectorAll("optgroup")].forEach((g) => (g.hidden = ![...g.children].some((o) => !o.hidden)));
+    if (campos.tipo.value && validos && !validos.includes(campos.tipo.value)) campos.tipo.value = "";
+    dicaTipo.textContent = fase ? `Tipos disponíveis para uma carga ${NOME_FASE[fase]}.` : "";
+  }
+  ["change", "input"].forEach((ev) => campos.carga.addEventListener(ev, filtrarTipos));
 
   // volumes afetados: no máximo o total da carga escolhida
   campos.carga.addEventListener("change", () => {
@@ -203,8 +314,10 @@
   });
 
   /* ---------- registrar ---------- */
-  form.addEventListener("submit", (e) => {
+  let registrando = false;
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (registrando) return;
     const invalidos = Object.keys(REGRAS).filter((nome) => !REGRAS[nome]());
     Object.keys(REGRAS).forEach((nome) => mostrarErro(nome, invalidos.includes(nome)));
     if (invalidos.length) {
@@ -214,7 +327,8 @@
 
     const m = cargaDe(campos.carga.value);
     const existentes = dados.ocorrenciasCliente();
-    const protocolo = `OCR-${ANO}-${String(1041 + existentes.length).padStart(4, "0")}`;
+    // com o banco, o protocolo definitivo vem dele (este é só o provisório da demonstração)
+    let protocolo = `OCR-${ANO}-${String(1041 + existentes.length).padStart(4, "0")}`;
     const ocorrencia = {
       protocolo,
       cte: m.cte,
@@ -231,11 +345,24 @@
       criada: Date.now(),
     };
 
+    const botaoEnviar = form.querySelector('[type="submit"]');
+    registrando = true;
+    if (botaoEnviar) botaoEnviar.disabled = true;
     try {
-      dados.salvarOcorrencia(ocorrencia);
-    } catch {
-      avisar("Não foi possível salvar", "Este navegador bloqueou o armazenamento. Fale com a Torre: 0800 700 8900, ramal 9099.");
+      const salva = await Promise.resolve(dados.salvarOcorrencia(ocorrencia));
+      if (salva && salva.protocolo) protocolo = salva.protocolo;
+    } catch (erro) {
+      console.warn("[VelozDB] ocorrência não registrada:", erro && (erro.message || erro));
+      avisar(
+        "Não foi possível registrar",
+        dados.modoBanco
+          ? `${(window.VelozDB && window.VelozDB.mensagem ? window.VelozDB.mensagem(erro) : "Sem conexão com o servidor agora.")} Os dados continuam no formulário.`
+          : "Este navegador bloqueou o armazenamento. Fale com a Torre: 0800 700 8900, ramal 9099.",
+      );
       return;
+    } finally {
+      registrando = false;
+      if (botaoEnviar) botaoEnviar.disabled = false;
     }
     fechar();
     mostrarLista(protocolo);
@@ -379,18 +506,25 @@
       )
       .join("");
 
-    // próximas etapas possíveis
+    // próximas etapas possíveis. Com o banco: TRATAR é da equipe VelozLog; o cliente só
+    // pode CANCELAR uma ocorrência que abriu por engano (o banco confere de novo)
+    const soCancelar = dados.modoBanco && !dados.ehEquipe;
+    const permitidas = soCancelar ? estado.proximos.filter((e) => e === "cancelada") : estado.proximos;
+    const semAcao = !encerrada && !permitidas.length; // cliente: ocorrência já em tratamento pela Torre
     selAcao.innerHTML =
       '<option value="">Selecione…</option>' +
-      estado.proximos.map((e) => `<option value="${e}">${esc(dados.ACOES_OC[e])}</option>`).join("");
+      permitidas.map((e) => `<option value="${e}">${esc(dados.ACOES_OC[e])}</option>`).join("");
     formTrat.reset();
     ajustarCamposTrat();
 
-    janelaTrat.querySelectorAll("[data-trat-form]").forEach((el) => (el.hidden = encerrada));
-    $("#gs-trat-enviar").hidden = encerrada;
+    janelaTrat.querySelectorAll("[data-trat-form]").forEach((el) => (el.hidden = encerrada || semAcao));
+    $("#gs-trat-enviar").hidden = encerrada || semAcao;
+    if (soCancelar) $("#gs-trat-enviar").textContent = "Cancelar ocorrência";
     const aviso = $("#gs-trat-encerrada");
-    aviso.hidden = !encerrada;
-    aviso.textContent = encerrada
+    aviso.hidden = !encerrada && !semAcao;
+    aviso.textContent = semAcao
+      ? "A Torre de Controle VelozLog está tratando esta ocorrência. Você acompanha cada etapa aqui e no rastreio da carga."
+      : encerrada
       ? o.estado === "cancelada"
         ? "Ocorrência cancelada. Se o problema continuar, registre uma nova ocorrência."
         : `Ocorrência encerrada: ${o.status.replace("Resolvida • ", "").toLowerCase()}. O rastreio da carga já mostra o resultado.`
@@ -398,7 +532,7 @@
 
     if (typeof janelaTrat.showModal === "function") janelaTrat.showModal();
     else janelaTrat.setAttribute("open", "");
-    (encerrada ? $("[data-trat-fechar]", janelaTrat) : selAcao).focus();
+    (encerrada || semAcao ? $("[data-trat-fechar]", janelaTrat) : selAcao).focus();
   }
 
   const fecharTrat = () =>
@@ -413,7 +547,7 @@
     if (e.target === janelaTrat) fecharTrat();
   });
 
-  formTrat.addEventListener("submit", (e) => {
+  formTrat.addEventListener("submit", async (e) => {
     e.preventDefault();
     const estado = selAcao.value;
     const obs = campoObs.value.trim();
@@ -437,11 +571,16 @@
     }
 
     let o;
+    const botaoTrat = $("#gs-trat-enviar");
+    if (botaoTrat) botaoTrat.disabled = true;
     try {
-      o = dados.atualizarOcorrencia(emTratamento, estado, extra);
-    } catch {
-      avisar("Não foi possível atualizar", "Tente de novo. Se continuar, fale com a Torre: 0800 700 8900, ramal 9099.");
+      o = await Promise.resolve(dados.atualizarOcorrencia(emTratamento, estado, extra));
+    } catch (erro) {
+      console.warn("[VelozDB] ocorrência não atualizada:", erro && (erro.message || erro));
+      avisar("Não foi possível atualizar", dados.modoBanco ? (window.VelozDB && window.VelozDB.mensagem ? window.VelozDB.mensagem(erro) : "Sem conexão com o servidor agora.") : "Tente de novo. Se continuar, fale com a Torre: 0800 700 8900, ramal 9099.");
       return;
+    } finally {
+      if (botaoTrat) botaoTrat.disabled = false;
     }
     fecharTrat();
     mostrarLista(o.protocolo);

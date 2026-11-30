@@ -74,14 +74,15 @@
   const codigoDe = (m) => window.VelozManifestos.codigo(m); // VLZ-{CT-e}-{UF}
 
   function linha(m) {
-    const codigo = codigoDe(m);
+    // escapado: o código vem do banco (montado com dados da carga) e vai para o HTML
+    const codigo = esc(codigoDe(m));
     return `<tr class="pt-entrando">
       <td class="pt-cte"><strong>${codigo}</strong><small>CT-e ${esc(m.cte)} • NF ${esc(m.nf)}</small></td>
       <td class="pt-destino"><strong>${esc(m.cidade)} / ${esc(m.uf)}</strong><small>De: ${esc(DADOS.origem(m).nome)}</small></td>
       <td><span class="pt-modalidade">${esc(m.mod)}</span></td>
       <td><span class="pt-status pt-status-${m.status}">${ICONE_STATUS[m.status]}${esc(m.rotulo)}</span></td>
       <td class="pt-eta${m.hoje ? " hoje" : ""}"><strong>${esc(m.eta)}</strong><small>${esc(m.obs)}</small></td>
-      <td><a class="pt-rastrear" href="/rastreio.html?codigo=${codigo}&de=portal" aria-label="Rastrear ${codigo}" title="Rastrear ${codigo}">${ICONE_ALVO}</a></td>
+      <td><a class="pt-rastrear" href="/rastreio.html?codigo=${encodeURIComponent(codigoDe(m))}&de=portal" aria-label="Rastrear ${codigo}" title="Rastrear ${codigo}">${ICONE_ALVO}</a></td>
     </tr>`;
   }
 

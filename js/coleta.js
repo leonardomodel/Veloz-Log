@@ -19,7 +19,9 @@
 
   const CHAVE_RASCUNHO = "velozlog:coleta-rascunho";
   const ANO = new Date().getFullYear();
-  const EMPRESA = "Indústrias Metalúrgicas ABC";
+  // logado pelo banco: nome da empresa do usuário; demonstração: Indústrias ABC
+  const contaBanco = window.VelozManifestos && window.VelozManifestos.conta;
+  const EMPRESA = (contaBanco && contaBanco.empresa && (contaBanco.empresa.nome_fantasia || contaBanco.empresa.razao_social)) || "Indústrias Metalúrgicas ABC";
 
   const form = $("#cl-form");
   const campos = {
@@ -29,22 +31,37 @@
     telefone: $("#cl-telefone"),
     volumes: $("#cl-volumes"),
     peso: $("#cl-peso"),
+    pedidoDev: $("#cl-pedido-dev"), // devolução: pedido entregue que volta ao CD
   };
 
   /* ---------------- pontos de coleta ---------------- */
   const PLANTAS = {
-    vinhedo: { empresa: EMPRESA, texto: "Vinhedo / SP - Planta Principal", curto: "Planta Vinhedo - SP", doca: "Galpão A-4" },
-    technopark: { empresa: EMPRESA, texto: "Campinas / SP - Techno Park", curto: "Techno Park Campinas", doca: "Doca Externa #12" },
-    sumare: { empresa: EMPRESA, texto: "Sumaré / SP - Unidade Sumaré", curto: "Unidade Sumaré - SP", doca: "Doca 02" },
-    fornecedor: { empresa: "Aços Paulista (Fornecedor)", texto: "Jundiaí / SP - Fornecedor Homologado", curto: "Aços Paulista - Jundiaí", doca: "Doca Única" },
+    vinhedo: { cidade: "Vinhedo", uf: "SP", empresa: EMPRESA, texto: "Vinhedo / SP - Planta Principal", curto: "Planta Vinhedo - SP", doca: "Galpão A-4" },
+    technopark: { cidade: "Campinas", uf: "SP", empresa: EMPRESA, texto: "Campinas / SP - Techno Park", curto: "Techno Park Campinas", doca: "Doca Externa #12" },
+    sumare: { cidade: "Sumaré", uf: "SP", empresa: EMPRESA, texto: "Sumaré / SP - Unidade Sumaré", curto: "Unidade Sumaré - SP", doca: "Doca 02" },
+    fornecedor: { cidade: "Jundiaí", uf: "SP", empresa: "Aços Paulista (Fornecedor)", texto: "Jundiaí / SP - Fornecedor Homologado", curto: "Aços Paulista - Jundiaí", doca: "Doca Única" },
   };
-  const planta = () =>
-    PLANTAS[campos.planta.value] || {
+  // ponto de coleta. Devolução: o endereço do destinatário do pedido entregue escolhido
+  const planta = () => {
+    if (tipoColeta() === "devolucao") {
+      const m = pedidoDevolvido();
+      if (m)
+        return {
+          empresa: m.dest,
+          texto: `${m.cidade} / ${m.uf}${m.bairro ? ` - ${m.bairro}` : ""}`,
+          curto: `${m.dest} - ${m.cidade}/${m.uf}`,
+          doca: "Recebimento do destinatário",
+          referencia: VM_COLETA.codigo(m),
+        };
+      return { empresa: "Destinatário do pedido", texto: "Escolha o pedido entregue", curto: "Destinatário", doca: "—", referencia: null };
+    }
+    return PLANTAS[campos.planta.value] || {
       empresa: EMPRESA,
       texto: campos.planta.selectedOptions[0].textContent,
       curto: campos.planta.selectedOptions[0].textContent.split(" (")[0],
       doca: "Doca a definir",
     };
+  };
 
   // cadastro rápido de ponto
   const caixaNovo = $("#cl-novo-ponto-caixa");
@@ -92,13 +109,47 @@
   const acond = () => $('input[name="acond"]:checked').value;
 
   /* ---------------- tipo de coleta: envio (VLZ-…) ou devolução de mercadoria (COL-…) ---------------- */
+  //  • envio (VLZ): pedido NOVO — coleta na planta da empresa e entrega no destinatário
+  //  • devolução (COL): busca no destinatário um produto JÁ ENTREGUE e leva de volta ao CD
   const tipoColeta = () => ($('input[name="tipo"]:checked') || { value: "envio" }).value;
   const DICAS_TIPO = {
-    envio: "Gera um código de rastreio VLZ para acompanhar a remessa até a entrega.",
-    devolucao: "Mercadoria que volta para a sua empresa. Gera um protocolo de devolução COL.",
+    envio: "Novo pedido: coleta na sua planta e entrega no destinatário. Gera um código de rastreio VLZ.",
+    devolucao: "Retorno de mercadoria: coletamos no destinatário um pedido já entregue e levamos de volta ao CD. Gera um protocolo COL.",
   };
-  const mostrarDicaTipo = () => ($("#cl-tipo-dica").textContent = DICAS_TIPO[tipoColeta()]);
-  $$('input[name="tipo"]').forEach((r) => r.addEventListener("change", mostrarDicaTipo));
+  const VM_COLETA = window.VelozManifestos;
+  // pedidos já entregues (situação atual, com ocorrências aplicadas) que podem voltar ao CD
+  const ENTREGUES = VM_COLETA
+    ? VM_COLETA.todos.map(VM_COLETA.efetivo).filter((m) => m.status === "entregue" && !m.devolvido)
+    : [];
+  campos.pedidoDev.insertAdjacentHTML(
+    "beforeend",
+    ENTREGUES.map((m) => {
+      const cod = VM_COLETA.codigo(m);
+      return `<option value="${esc(cod)}">${esc(cod)} • ${esc(m.dest)} • ${esc(m.cidade)}/${esc(m.uf)}</option>`;
+    }).join(""),
+  );
+  const pedidoDevolvido = () => ENTREGUES.find((m) => VM_COLETA.codigo(m) === campos.pedidoDev.value) || null;
+
+  const mostrarDicaTipo = () => {
+    const devolucao = tipoColeta() === "devolucao";
+    $("#cl-tipo-dica").textContent = DICAS_TIPO[tipoColeta()];
+    $("#cl-campo-devolucao").hidden = !devolucao;
+    $("#cl-campo-planta").hidden = devolucao;
+    $("#cl-novo-ponto").hidden = devolucao;
+    // resumo: devolução volta para o CD; envio vai para a triagem do hub
+    $("#cl-r-coleta-rotulo").textContent = devolucao ? "Coleta no Destinatário" : "Ponto de Coleta";
+    $("#cl-r-destino-rotulo").textContent = devolucao ? "Retorno ao CD" : "Destino de Triagem";
+    $("#cl-r-destino").textContent = devolucao ? "CD Campinas (Hub SP-01)" : "Hub Central SP-01 (Campinas)";
+    $("#cl-r-destino-sub").textContent = devolucao ? "Conferência e reintegração ao estoque" : "Cross-docking & Expedição Interestadual";
+  };
+  $$('input[name="tipo"]').forEach((r) => r.addEventListener("change", mostrarDicaTipo)); // atualizar() refaz o destino do envio
+  // aberta com ?devolver=VLZ-…: já vem em "Devolução" com o pedido escolhido
+  const pedirDevolucao = (new URLSearchParams(location.search).get("devolver") || "").toUpperCase();
+  if (pedirDevolucao && ENTREGUES.some((m) => VM_COLETA.codigo(m) === pedirDevolucao)) {
+    $('input[name="tipo"][value="devolucao"]').checked = true;
+    campos.pedidoDev.value = pedirDevolucao;
+  }
+  mostrarDicaTipo();
 
   /* ---------------- notas fiscais ---------------- */
   // começa sem notas: o cliente vincula as NF-e desta coleta (XML ou chave de acesso)
@@ -116,7 +167,9 @@
       .map(
         (n, i) => `<li>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
-          NF-e ${esc(n.numero)} (${esc(reais(n.valor))})
+          <span${n.chave ? ` title="Chave de acesso: ${esc(formatarChave(n.chave))}"` : ""}>NF-e ${esc(n.numero)} (${esc(reais(n.valor))})${
+            n.chave ? `<small class="cl-nota-chave">${esc(n.chave.slice(0, 4))}…${esc(n.chave.slice(-4))}</small>` : ""
+          }</span>
           <button type="button" data-remover="${i}" aria-label="Remover NF-e ${esc(n.numero)}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
           </button>
@@ -126,8 +179,11 @@
     atualizar();
   }
 
+  // chave de 44 dígitos em grupos de 4 (mesmo formato do campo)
+  const formatarChave = (d) => String(d).replace(/(\d{4})(?=\d)/g, "$1 ");
+
   function adicionarNota(nota) {
-    if (notas.some((n) => n.numero === nota.numero)) {
+    if (notas.some((n) => n.numero === nota.numero || (nota.chave && n.chave === nota.chave))) {
       avisar("NF-e já vinculada", `A NF-e ${nota.numero} já está nesta coleta.`);
       return false;
     }
@@ -170,7 +226,7 @@
     }
     // demonstração: o valor viria da consulta à SEFAZ
     const valor = 10000 + (Number(d.slice(-6)) % 90000);
-    if (adicionarNota({ numero: formatarNumero(d.slice(25, 34)), valor })) {
+    if (adicionarNota({ numero: formatarNumero(d.slice(25, 34)), valor, chave: d })) {
       campoChave.value = "";
       avisar("NF-e importada", "Dados da nota consultados na SEFAZ e vinculados à coleta.");
     }
@@ -186,15 +242,40 @@
       }
       try {
         const doc = new DOMParser().parseFromString(await arq.text(), "application/xml");
-        const nNF = doc.getElementsByTagName("nNF")[0];
-        const vNF = doc.getElementsByTagName("vNF")[0];
+        if (doc.getElementsByTagName("parsererror").length) throw new Error("XML inválido");
+        const texto = (tag) => {
+          const el = doc.getElementsByTagName(tag)[0];
+          return el ? el.textContent.trim() : "";
+        };
+        const nNF = texto("nNF");
         if (!nNF) throw new Error("sem nNF");
-        if (adicionarNota({ numero: formatarNumero(nNF.textContent), valor: vNF ? Number(vNF.textContent) : 0 })) ok++;
+        // chave de acesso: <chNFe> do protocolo ou o Id="NFe…" da <infNFe>
+        const inf = doc.getElementsByTagName("infNFe")[0];
+        const chave = digitos(texto("chNFe") || (inf && inf.getAttribute("Id")) || "");
+        // destinatário da nota = para quem vai o pedido VLZ (coleta para envio)
+        const destEl = doc.getElementsByTagName("dest")[0];
+        const deDest = (tag) => {
+          const el = destEl && destEl.getElementsByTagName(tag)[0];
+          return el ? el.textContent.trim() : "";
+        };
+        const dest = destEl && deDest("xMun") ? { nome: deDest("xNome"), cidade: deDest("xMun"), uf: deDest("UF").toUpperCase() } : null;
+        const nota = { numero: formatarNumero(nNF), valor: Number(texto("vNF")) || 0, chave: chave.length === 44 ? chave : null, dest };
+        if (adicionarNota(nota)) {
+          ok++;
+          // os 44 dígitos aparecem no campo da chave (já conferidos com o XML)
+          if (nota.chave) campoChave.value = formatarChave(nota.chave);
+          // volumes e peso do XML (<qVol>, <pesoB>) só se o cliente ainda não preencheu
+          const qVol = parseInt(texto("qVol"), 10);
+          const pesoB = parseFloat(texto("pesoB") || texto("pesoL"));
+          if (!campos.volumes.value && qVol >= 1) campos.volumes.value = Math.min(qVol, 60);
+          if (!campos.peso.value && pesoB > 0) campos.peso.value = milhar(Math.ceil(pesoB));
+          atualizar();
+        }
       } catch {
         erroNota(`"${arq.name}" não parece ser o XML de uma NF-e.`);
       }
     }
-    if (ok) avisar("XML importado", `${ok} NF-e vinculada${ok > 1 ? "s" : ""} à coleta.`);
+    if (ok) avisar("XML importado", `${ok} NF-e vinculada${ok > 1 ? "s" : ""} à coleta. Chave de acesso preenchida a partir do XML.`);
   }
 
   const soltar = $("#cl-soltar");
@@ -217,6 +298,39 @@
     }),
   );
   soltar.addEventListener("drop", (e) => {
+    e.stopPropagation(); // já tratado aqui (não repete no document)
+    erroNota("");
+    lerXmls([...e.dataTransfer.files]);
+  });
+  // clique na área: abre o seletor de arquivos direto (alguns navegadores ignoram o <label>
+  // quando o campo de arquivo está escondido)
+  soltar.addEventListener("click", (e) => {
+    if (e.target === arquivos) return;
+    e.preventDefault();
+    arquivos.click();
+  });
+  soltar.setAttribute("tabindex", "0");
+  soltar.setAttribute("role", "button");
+  soltar.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      arquivos.click();
+    }
+  });
+  // arrastou o XML para fora da área? Lê do mesmo jeito (e destaca a área enquanto arrasta)
+  const temArquivo = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
+  document.addEventListener("dragover", (e) => {
+    if (!temArquivo(e)) return;
+    e.preventDefault();
+    soltar.classList.add("cl-arrastando");
+  });
+  document.addEventListener("dragleave", (e) => {
+    if (!e.relatedTarget) soltar.classList.remove("cl-arrastando");
+  });
+  document.addEventListener("drop", (e) => {
+    if (!temArquivo(e)) return;
+    e.preventDefault();
+    soltar.classList.remove("cl-arrastando");
     erroNota("");
     lerXmls([...e.dataTransfer.files]);
   });
@@ -226,6 +340,8 @@
   const volumes = () => Number(campos.volumes.value) || 0;
 
   const REGRAS = {
+    // devolução: precisa escolher qual pedido entregue volta ao CD
+    pedidoDev: () => tipoColeta() !== "devolucao" || !!pedidoDevolvido(),
     responsavel: () => campos.responsavel.value.trim().length >= 3,
     telefone: () => digitos(campos.telefone.value).length >= 10,
     volumes: () => volumes() >= 1 && volumes() <= 60,
@@ -247,7 +363,7 @@
   );
 
   const etapaValida = {
-    1: () => REGRAS.responsavel() && REGRAS.telefone(),
+    1: () => REGRAS.pedidoDev() && REGRAS.responsavel() && REGRAS.telefone(),
     2: () => REGRAS.volumes() && REGRAS.peso() && notas.length > 0,
     3: () => etapaValida[1]() && etapaValida[2](),
     4: () => confirmado,
@@ -279,7 +395,35 @@
     return `Contrato Faturado + ${extras.join(" e ")}`;
   }
 
+  // "CURITIBA" → "Curitiba" (as notas vêm em maiúsculas)
+  const nomeProprio = (t) =>
+    String(t || "").toLowerCase().replace(/(^|\s|-)(\S)/g, (x, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Dos|Das|E)\b/g, (x) => x.toLowerCase());
+  // destinatários diferentes nas NF-e da coleta (cada pedido VLZ vai para um destino só)
+  function destinosDasNotas() {
+    const vistos = new Map();
+    notas.filter((n) => n.dest).forEach((n) => vistos.set(`${n.dest.nome}|${n.dest.cidade}|${n.dest.uf}`, n.dest));
+    return [...vistos.values()];
+  }
+  function destinoEnvio() {
+    const d = destinosDasNotas();
+    return d.length === 1 ? { nome: nomeProprio(d[0].nome), cidade: nomeProprio(d[0].cidade), uf: d[0].uf } : null;
+  }
+  // resumo: envio mostra para quem vai (da NF-e); devolução volta ao CD
+  function mostrarDestinoResumo() {
+    if (tipoColeta() === "devolucao") return; // mostrarDicaTipo cuida (Retorno ao CD)
+    const d = destinoEnvio();
+    const varios = destinosDasNotas().length > 1;
+    $("#cl-r-destino-rotulo").textContent = d ? "Entrega em" : "Destino de Triagem";
+    $("#cl-r-destino").textContent = d ? d.nome : varios ? "Destinatários diferentes nas NF-e" : "Hub Central SP-01 (Campinas)";
+    $("#cl-r-destino-sub").textContent = d
+      ? `${d.cidade}/${d.uf} • via Hub SP-01 (Campinas)`
+      : varios
+        ? "Cada pedido vai para um destino: separe as notas em coletas diferentes"
+        : "Importe a NF-e para definir o destinatário";
+  }
+
   function atualizar() {
+    mostrarDestinoResumo();
     const p = planta();
     const unidade = UNIDADES[acond()];
     $("#cl-volumes-unidade").textContent = unidade.longa;
@@ -432,6 +576,16 @@
     Object.keys(REGRAS).forEach((nome) => mostrarErro(nome, invalidos.includes(nome)));
     if (!notas.length) erroNota("Vincule ao menos uma NF-e (XML ou chave de acesso).");
 
+    if (tipoColeta() === "envio" && window.VelozManifestos && window.VelozManifestos.modoBanco && notas.length && !destinoEnvio() && destinosDasNotas().length <= 1) {
+      erroNota("Importe o XML da NF-e: o destinatário do pedido VLZ vem da nota (a chave de acesso sozinha não traz o destino).");
+      campoChave.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "center" });
+      return;
+    }
+    if (tipoColeta() === "envio" && destinosDasNotas().length > 1) {
+      erroNota("As NF-e têm destinatários diferentes. Cada pedido vai para um destino só: separe as notas em coletas diferentes.");
+      campoChave.scrollIntoView({ behavior: reduzMovimento ? "auto" : "smooth", block: "center" });
+      return;
+    }
     if (invalidos.length || !notas.length) {
       const primeiro = invalidos.length ? campos[invalidos[0]] : campoChave;
       primeiro.focus({ preventScroll: true });
@@ -444,13 +598,46 @@
     botaoConfirmar.classList.add("cl-carregando");
     rotuloConfirmar.textContent = "Alocando frota…";
 
-    setTimeout(() => {
+    setTimeout(async () => {
       const p = planta();
       // devolução de mercadoria: protocolo COL-ANO-NNNN (próximo livre)
       // coleta para envio: código de rastreio VLZ-{CT-e}-{UF}, na mesma sequência das remessas
       const devolucao = tipoColeta() === "devolucao";
       const numero = historico.reduce((m, h) => Math.max(m, /^COL/.test(h.protocolo) ? parseInt(String(h.protocolo).split("-").pop(), 10) || 0 : 0), 8841) + 1;
-      const protocolo = devolucao || !window.VelozManifestos ? `COL-${ANO}-${numero}` : window.VelozManifestos.novoCodigoColeta("SP");
+      const VM = window.VelozManifestos;
+      let protocolo;
+      // logado pelo banco (Supabase): o banco gera o código e guarda a coleta da empresa
+      const noBanco = VM && VM.solicitarColeta({
+        tipo: devolucao ? "devolucao" : "envio",
+        origem: p.curto,
+        doca: p.doca,
+        veiculo: veiculoIndicado(pesoKg(), volumes()),
+        volumes_texto: `${volumes()} ${UNIDADES[acond()].curta}`,
+        peso_kg: pesoKg(),
+        volumes: volumes(),
+        cidade_origem: p.cidade || "Campinas", // envio: o pedido VLZ sai desta planta
+        uf_origem: p.uf || "SP",
+        referencia: devolucao ? p.referencia : null, // pedido entregue que volta ao CD
+        // envio: para quem vai o pedido VLZ (destinatário da NF-e)
+        destinatario: !devolucao && destinoEnvio() ? destinoEnvio().nome : null,
+        cidade_destino: !devolucao && destinoEnvio() ? destinoEnvio().cidade : null,
+        uf_destino: !devolucao && destinoEnvio() ? destinoEnvio().uf : null,
+        notas: notas.map((n) => n.numero).join(", "),
+      });
+      if (noBanco) {
+        try {
+          protocolo = await noBanco;
+        } catch (erro) {
+          console.warn("[VelozDB] coleta não gravada:", erro.message || erro);
+          botaoConfirmar.disabled = false;
+          botaoConfirmar.classList.remove("cl-carregando");
+          rotuloConfirmar.textContent = "Confirmar Agendamento de Coleta";
+          avisar("Coleta não agendada", `${(window.VelozDB && window.VelozDB.mensagem ? window.VelozDB.mensagem(erro) : "Sem conexão com o servidor agora.")} Os dados continuam no formulário.`);
+          return;
+        }
+      } else {
+        protocolo = devolucao || !VM ? `COL-${ANO}-${numero}` : VM.novoCodigoColeta("SP");
+      }
       const agora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
       const nova = {
         protocolo,
@@ -463,11 +650,17 @@
         kg: pesoKg(),
         status: "alocacao",
         tipo: devolucao ? "devolucao" : "envio",
+        referencia: devolucao ? p.referencia : null,
+        destinatario: !devolucao && destinoEnvio() ? destinoEnvio().nome : null,
+        cidadeDestino: !devolucao && destinoEnvio() ? destinoEnvio().cidade : null,
+        ufDestino: !devolucao && destinoEnvio() ? destinoEnvio().uf : null,
+        notas: notas.map((n) => n.numero).join(", "),
         acao: { texto: "Acompanhar", href: rastreioDe(protocolo) },
       };
       historico.unshift(nova);
       mostrarHistorico(nova);
-      guardarColeta(nova); // aparece de novo ao voltar e conta em "Coletas agendadas" da Visão Geral
+      // aparece de novo ao voltar e conta em "Coletas agendadas" da Visão Geral (no banco, já foi gravada)
+      if (!noBanco) guardarColeta(nova);
 
       confirmado = true;
       marcarEtapas();
@@ -507,6 +700,7 @@
   function lerFormulario() {
     return {
       tipo: tipoColeta(),
+      pedidoDev: campos.pedidoDev.value,
       planta: campos.planta.value,
       data: $('input[name="data"]:checked').value,
       janela: campos.janela.value,
@@ -525,6 +719,7 @@
   function aplicarFormulario(r) {
     const tipo = $(`input[name="tipo"][value="${r.tipo}"]`);
     if (tipo) tipo.checked = true;
+    if ([...campos.pedidoDev.options].some((o) => o.value === r.pedidoDev)) campos.pedidoDev.value = r.pedidoDev;
     mostrarDicaTipo();
     if ([...campos.planta.options].some((o) => o.value === r.planta)) campos.planta.value = r.planta;
     const data = $(`input[name="data"][value="${r.data}"]`);
@@ -572,14 +767,33 @@
   // coletas já confirmadas neste navegador continuam no histórico
   const salvas = window.VelozManifestos ? window.VelozManifestos.coletasSolicitadas() : lerColetas();
   const hojeTexto = new Date().toDateString();
-  salvas.forEach((c) => {
+  // pedidos VLZ criados por "Coleta para Envio" (no banco são remessas): entram no histórico
+  const VMH = window.VelozManifestos;
+  const ETAPA_PARA_COLETA = (m) =>
+    m.status === "coleta"
+      ? ["veiculo_selecionado", "em_rota_coleta"].includes(m.etapaAtual) ? "caminho" : "alocacao"
+      : m.status === "hub" ? "hub" : "concluido";
+  const pedidos = (VMH && VMH.pedidosDeColeta ? VMH.pedidosDeColeta() : []).map((m) => ({
+    protocolo: VMH.codigo(m),
+    tipo: "envio",
+    criada: m.criadoEm ? Date.parse(m.criadoEm) : Date.now(),
+    origem: VMH.origem(m).nome,
+    doca: `Entrega em ${m.cidade}/${m.uf}`,
+    veiculo: m.rotulo,
+    motorista: m.prevNota || "",
+    vol: `${m.vols} vol.`,
+    kg: m.kg,
+    status: ETAPA_PARA_COLETA(m),
+  }));
+  const todasSalvas = [...salvas, ...pedidos].sort((a, b) => (b.criada || 0) - (a.criada || 0));
+  todasSalvas.forEach((c) => {
     // "Hoje, 14:20" só vale no mesmo dia; depois mostra a data
-    if (c.criada && new Date(c.criada).toDateString() !== hojeTexto) {
-      const d = new Date(c.criada);
-      c.data = `${d.toLocaleDateString("pt-BR")}, ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
-    }
+    const d = new Date(c.criada || Date.now());
+    const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() !== hojeTexto) c.data = `${d.toLocaleDateString("pt-BR")}, ${hm}`;
+    else if (!c.data) c.data = `Hoje, ${hm}`;
   });
-  historico.unshift(...salvas.map(comAcao)); // "Acompanhar" abre o rastreio da coleta
+  historico.unshift(...todasSalvas.map(comAcao)); // "Acompanhar" abre o rastreio
 
   mostrarNotas();
   mostrarHistorico();

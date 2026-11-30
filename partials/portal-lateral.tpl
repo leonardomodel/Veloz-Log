@@ -36,6 +36,11 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg>
       Faturas &amp; Canhotos
     </a>
+    <!-- ADMINISTRAÇÃO: só aparece para o admin (portal-base.js); o banco também confere -->
+    <a href="/portal-admin.html" data-rotulo="Administração" data-so-admin hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" /><circle cx="12" cy="10" r="2.5" /><path d="M8 16c.8-1.6 2.2-2.4 4-2.4s3.2.8 4 2.4" /></svg>
+      Administração
+    </a>
     <a class="pt-menu-site" href="/index.html" data-rotulo="Site Institucional">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
       Site Institucional

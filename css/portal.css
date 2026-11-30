@@ -2596,3 +2596,8 @@ body.pt-corpo {
 .pt-topo {
   z-index: 1100;
 }
+
+/* links do menu só para o admin (data-so-admin): o display:flex do menu não pode vencer o hidden */
+.pt-menu a[hidden] {
+  display: none;
+}

@@ -1,0 +1,183 @@
+/* =========================================================
+   ADMINISTRAÇÃO (portal-admin.html) — prefixo ad-
+   Reaproveita: cabeçalho e abas (faturas.css), tabela, status e janelas (gestao.css).
+   Aqui só o que é desta tela.
+   ========================================================= */
+
+/* indicadores */
+.ad-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.ad-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px;
+}
+.ad-kpi small {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pt-texto-suave);
+}
+.ad-kpi strong {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--pt-texto);
+}
+.ad-kpi span {
+  font-size: 12.5px;
+  color: var(--pt-texto-suave);
+}
+
+/* barra de busca da lista */
+.ad-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--pt-borda);
+}
+.ad-busca {
+  max-width: 460px;
+}
+.ad-inativos {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pt-texto-suave);
+  cursor: pointer;
+}
+.ad-inativos input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pt-laranja);
+}
+
+/* tabela: a lista de cadastros é mais estreita que a de manifestos */
+.ad-tabela {
+  min-width: 860px;
+}
+.ad-tabela td strong {
+  display: block;
+  font-size: 14px;
+  color: var(--pt-texto);
+}
+.ad-tabela td small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--pt-texto-suave);
+}
+.ad-tabela tr.ad-inativa td {
+  opacity: 0.55;
+}
+.ad-mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+}
+
+/* papel do usuário */
+.ad-papel {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ad-papel-admin {
+  background: var(--pt-navy);
+  color: #fff;
+}
+.ad-papel-equipe {
+  background: var(--pt-laranja-claro);
+  color: var(--pt-laranja-escuro);
+}
+.ad-papel-cliente {
+  background: var(--pt-azul-tag);
+  color: var(--pt-azul-texto);
+}
+
+/* alerta (ex.: CNH vencendo) */
+.ad-alerta {
+  color: #b45309;
+  font-weight: 700;
+}
+.ad-vencido {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.ad-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.ad-vazio {
+  padding: 36px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--pt-texto-suave);
+}
+.ad-vazio[hidden] {
+  display: none;
+}
+
+/* janela de cadastro */
+.ad-erro-geral {
+  margin: 0 22px 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+.ad-erro-geral[hidden] {
+  display: none;
+}
+.ad-dica {
+  font-size: 12px;
+  color: var(--pt-texto-suave);
+}
+.ad-checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+.ad-checkbox input {
+  width: 18px !important;
+  min-height: 0 !important;
+  height: 18px;
+  accent-color: var(--pt-laranja);
+}
+
+@media (max-width: 1100px) {
+  .ad-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .ad-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ad-papel-atendente {
+  background: #e7f7ec;
+  color: #166534;
+}

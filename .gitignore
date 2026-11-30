@@ -1,0 +1,10 @@
+# Scripts do banco (Supabase) e arquivos de teste: ficam só nesta máquina
+supabase/
+testes/
+.vscode/
+
+# chaves e configurações locais (nunca versionar)
+.env
+.env.*
+*.local
+.claude/settings.local.json

@@ -28,6 +28,10 @@
     { nome: "Botão de Pânico", valor: "Não Acionado", icone: "mao" },
   ];
 
+  // logado pelo banco: nome da empresa do usuário; demonstração: Indústrias ABC
+  const CONTA = window.VelozManifestos && window.VelozManifestos.conta;
+  const NOME_EMPRESA = (CONTA && CONTA.empresa && (CONTA.empresa.nome_fantasia || CONTA.empresa.razao_social)) || "Indústrias Metalúrgicas ABC";
+
   const FROTA = [
     // ---------- Sul & Sudeste ----------
     {
@@ -413,7 +417,7 @@
       .join("");
 
     $("#tl-exibindo").textContent =
-      `Exibindo ${lista.length} de ${FROTA.length} carretas (${REGIOES[regiao].nome}) com CT-e ativo da Indústrias Metalúrgicas ABC`;
+      `Exibindo ${lista.length} de ${FROTA.length} carretas (${REGIOES[regiao].nome}) com CT-e ativo da ${NOME_EMPRESA}`;
   }
 
   linhas.addEventListener("click", (e) => {
@@ -594,7 +598,7 @@
   // o cliente não fala direto com o motorista nem comanda o veículo:
   // tudo passa pela Torre de Controle (WhatsApp da torre dedicada)
   function falarComTorre(v, botao) {
-    const texto = `Olá, Torre VelozLog! Sou da Indústrias Metalúrgicas ABC e preciso de apoio com o veículo ${v.placa} (CT-e ${v.cte}, ${v.de} → ${v.para}).`;
+    const texto = `Olá, Torre VelozLog! Sou da ${NOME_EMPRESA} e preciso de apoio com o veículo ${v.placa} (CT-e ${v.cte}, ${v.de} → ${v.para}).`;
     if (window.VelozWhatsApp) window.VelozWhatsApp.conversar(texto, botao);
     else avisar("Torre de Controle", "Ligue 0800 700 8900, ramal 9099, e informe a placa " + v.placa + ".");
   }

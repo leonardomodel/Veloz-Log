@@ -1515,3 +1515,12 @@
   font-size: 10.5px;
   font-weight: 700;
 }
+
+/* chave de acesso abreviada ao lado de cada NF-e vinculada (inteira no title) */
+.cl-nota-chave {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}

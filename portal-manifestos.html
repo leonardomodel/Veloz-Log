@@ -234,6 +234,86 @@
     </form>
   </dialog>
 
+  <!-- ===================== JANELA: LANÇAR OCORRÊNCIA (andamento — só equipe VelozLog) =====================
+       Pedido VLZ: pedido registrado → … → entregue · Devolução COL: devolução solicitada → … → recebida no CD.
+       Só oferece a PRÓXIMA etapa (o banco confere de novo). Montada pelo /js/andamentos.js -->
+  <dialog class="gs-oc-janela" id="gs-and-janela" aria-labelledby="gs-and-titulo">
+    <form id="gs-and-form" novalidate>
+      <header class="gs-oc-janela-topo">
+        <span class="gs-oc-janela-icone gs-trat-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 9h4l3 3.5V16h-7" /><circle cx="6" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></svg>
+        </span>
+        <div>
+          <h2 id="gs-and-titulo">Lançar Ocorrência <span class="gs-trat-protocolo" id="gs-and-codigo"></span></h2>
+          <p id="gs-and-sub">Registre a próxima etapa da carga. O rastreio e o portal do cliente atualizam na hora.</p>
+        </div>
+        <button type="button" class="gs-oc-fechar" data-and-fechar aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </header>
+
+      <div class="gs-oc-corpo">
+        <dl class="gs-oc-largo gs-trat-resumo" id="gs-and-resumo"></dl>
+
+        <div class="gs-oc-largo">
+          <span class="gs-oc-rotulo">Andamento</span>
+          <ol class="gs-trat-linha" id="gs-and-linha"></ol>
+        </div>
+
+        <div class="gs-oc-campo gs-oc-largo" data-and-form>
+          <label for="gs-and-etapa">Próxima etapa</label>
+          <select id="gs-and-etapa" required></select>
+          <small class="gs-oc-erro" hidden>Escolha a próxima etapa.</small>
+        </div>
+
+        <div class="gs-oc-campo" data-and-campo="nf" hidden>
+          <label for="gs-and-nf">Número da NF-e</label>
+          <input type="text" id="gs-and-nf" placeholder="Ex.: 049.305" autocomplete="off">
+          <small class="gs-oc-erro" hidden>Informe o número da NF-e.</small>
+        </div>
+
+        <div class="gs-oc-campo" data-and-campo="veiculo" hidden>
+          <label for="gs-and-veiculo">Veículo</label>
+          <input type="text" id="gs-and-veiculo" placeholder="Ex.: VUC Baú • placa QTA-4G21" autocomplete="off">
+          <small class="gs-oc-erro" hidden>Informe o veículo (tipo e placa).</small>
+        </div>
+
+        <div class="gs-oc-campo" data-and-campo="motorista" hidden>
+          <label for="gs-and-motorista">Motorista <span>(opcional)</span></label>
+          <input type="text" id="gs-and-motorista" placeholder="Nome do motorista" autocomplete="off">
+        </div>
+
+        <div class="gs-oc-campo" data-and-campo="recebedor" hidden>
+          <label for="gs-and-recebedor">Recebido por</label>
+          <input type="text" id="gs-and-recebedor" placeholder="Nome de quem recebeu" autocomplete="off">
+          <small class="gs-oc-erro" hidden>Informe quem recebeu a carga.</small>
+        </div>
+
+        <div class="gs-oc-campo" data-and-campo="doc" hidden>
+          <label for="gs-and-doc">Documento <span>(opcional)</span></label>
+          <input type="text" id="gs-and-doc" placeholder="RG, CPF ou matrícula" autocomplete="off">
+        </div>
+
+        <div class="gs-oc-campo gs-oc-largo" data-and-form>
+          <label for="gs-and-local">Local <span>(opcional)</span></label>
+          <input type="text" id="gs-and-local" placeholder="Ex.: BR-116 KM 84 • Campina Grande do Sul (PR)" autocomplete="off">
+        </div>
+
+        <div class="gs-oc-campo gs-oc-largo" data-and-form>
+          <label for="gs-and-obs">Observação <span>(opcional)</span></label>
+          <textarea id="gs-and-obs" rows="2" maxlength="400" placeholder="Ex.: Carga lacrada (lacre 448210). Janela de entrega confirmada com o cliente."></textarea>
+        </div>
+
+        <p class="gs-oc-largo gs-trat-fim" id="gs-and-aviso" hidden></p>
+      </div>
+
+      <footer class="gs-oc-rodape">
+        <button type="button" class="gs-oc-btn-texto" data-and-fechar>Fechar</button>
+        <button type="submit" class="gs-exportar" id="gs-and-enviar">Lançar Ocorrência</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- ===================== JANELA: REGISTRAR OCORRÊNCIA ===================== -->
   <dialog class="gs-oc-janela" id="gs-oc-janela" aria-labelledby="gs-oc-janela-titulo">
     <form id="gs-oc-form" novalidate>
@@ -439,10 +519,17 @@
   <script src="/js/whatsapp.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/leaflet.js"></script>
+  <!-- banco (Supabase): logado, os dados do portal vêm dele -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+  <script src="/js/banco.js"></script>
+  <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
+  <script src="/js/precos.js"></script>
   <script src="/js/manifestos.js"></script>
   <script src="/js/portal-base.js"></script>
   <script src="/js/gestao.js"></script>
   <script src="/js/ocorrencias.js"></script>
+  <!-- andamento das cargas: "Lançar ocorrência" (só equipe VelozLog) -->
+  <script src="/js/andamentos.js"></script>
 </body>
 
 </html>

@@ -87,10 +87,23 @@
                   <label><input type="radio" name="tipo" value="envio" checked><span><i></i>Coleta para Envio</span></label>
                   <label><input type="radio" name="tipo" value="devolucao"><span><i></i>Devolução de Mercadoria</span></label>
                 </div>
-                <small class="cl-dica" id="cl-tipo-dica">Gera um código de rastreio VLZ para acompanhar a remessa até a entrega.</small>
+                <small class="cl-dica" id="cl-tipo-dica">Novo pedido: coleta na sua planta e entrega no destinatário. Gera um código de rastreio VLZ.</small>
               </div>
 
-              <div class="cl-campo">
+              <!-- devolução: a coleta é no destinatário de um pedido JÁ ENTREGUE e volta para o CD -->
+              <div class="cl-campo" id="cl-campo-devolucao" hidden>
+                <label for="cl-pedido-dev">Pedido entregue que será devolvido</label>
+                <div class="cl-caixa cl-caixa-select">
+                  <select id="cl-pedido-dev" name="pedidoDev">
+                    <option value="">Selecione o pedido entregue…</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </div>
+                <small class="cl-dica">A coleta é feita no endereço do destinatário e a mercadoria volta para o CD Campinas (Hub SP-01).</small>
+                <small class="cl-erro" hidden>Escolha o pedido entregue que será devolvido.</small>
+              </div>
+
+              <div class="cl-campo" id="cl-campo-planta">
                 <label for="cl-planta">Planta / Unidade Homologada</label>
                 <div class="cl-caixa cl-caixa-select">
                   <select id="cl-planta" name="planta">
@@ -291,7 +304,7 @@
                 <div class="cl-trajeto-ponto">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l6-4v4l6-4v4l6-4v16z" /><path d="M7 17h2M11 17h2M15 17h2" /></svg>
                   <div>
-                    <small>Ponto de Coleta</small>
+                    <small id="cl-r-coleta-rotulo">Ponto de Coleta</small>
                     <strong id="cl-r-empresa">Indústrias Metalúrgicas ABC</strong>
                     <span id="cl-r-planta">Vinhedo / SP - Planta Principal</span>
                   </div>
@@ -299,9 +312,9 @@
                 <div class="cl-trajeto-ponto">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="3.5" r="1.8" /><circle cx="12" cy="20.5" r="1.8" /><circle cx="3.5" cy="12" r="1.8" /><circle cx="20.5" cy="12" r="1.8" /><path d="M12 5.3v4.2M12 14.5v4.2M5.3 12h4.2M14.5 12h4.2" /></svg>
                   <div>
-                    <small>Destino de Triagem</small>
-                    <strong>Hub Central SP-01 (Campinas)</strong>
-                    <span>Cross-docking &amp; Expedição Interestadual</span>
+                    <small id="cl-r-destino-rotulo">Destino de Triagem</small>
+                    <strong id="cl-r-destino">Hub Central SP-01 (Campinas)</strong>
+                    <span id="cl-r-destino-sub">Cross-docking &amp; Expedição Interestadual</span>
                   </div>
                 </div>
               </div>
@@ -393,6 +406,11 @@
   <script src="/js/whatsapp.js"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/portal-base.js"></script>
+  <!-- banco (Supabase): logado, os dados do portal vêm dele -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+  <script src="/js/banco.js"></script>
+  <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
+  <script src="/js/precos.js"></script>
   <script src="/js/manifestos.js"></script>
   <script src="/js/coleta.js"></script>
 </body>

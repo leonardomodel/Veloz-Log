@@ -1954,12 +1954,15 @@
       }
       botaoContratar.disabled = true;
       botaoContratar.textContent = "Gerando pedido…";
-      setTimeout(() => {
+      setTimeout(async () => {
         const d = dadosProposta();
         const e = d.escolhida;
         const t = pesoTributavel(estado);
         // remessa normal do portal: código VLZ-{CT-e}-{UF} (COL-… é só para coletas)
-        const codigo = window.VelozManifestos.registrarPedido({
+        // com o banco (Supabase) a gravação é assíncrona: espera o código voltar
+        let codigo;
+        try {
+          codigo = await window.VelozManifestos.registrarPedido({
           origem: { ...estado.origem },
           destino: { ...estado.destino },
           vols: estado.volumes,
@@ -1969,9 +1972,21 @@
           prazo: prazoCurto(e.prazo),
           cotacao: d.numero,
           valor: brl(e.t.final),
+          valorNumero: e.t.final / 100,
           pagamento: d.pagamento,
           veiculo: veiculoPara(t, metrosCubicos(estado.medidas)).nome,
         });
+        } catch (erro) {
+          console.warn("[VelozDB] pedido não gravado:", erro.message || erro);
+          botaoContratar.disabled = false;
+          botaoContratar.textContent = "Tentar de novo: Gerar Pedido de Entrega";
+          const nota = $("#fr-pedido-erro") || botaoContratar.insertAdjacentElement("beforebegin", Object.assign(document.createElement("p"), { id: "fr-pedido-erro", className: "fr-pedido-erro" }));
+          // a recusa do banco explicada (limite, formato, sem conexão…); os valores continuam na tela
+          nota.textContent = `Não foi possível gerar o pedido: ${(window.VelozDB && window.VelozDB.mensagem ? window.VelozDB.mensagem(erro) : "Sem conexão com o servidor agora.")} Os valores continuam aqui.`;
+          return;
+        }
+        const erroAntes = $("#fr-pedido-erro");
+        if (erroAntes) erroAntes.remove();
 
         gerado = true;
         document.body.classList.add("fr-pedido-gerado"); // trava modalidade/pagamento (frete.css)

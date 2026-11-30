@@ -71,6 +71,86 @@
   const tipoDaModalidade = (mod) =>
     /express/i.test(mod) ? "expresso" : /fracion/i.test(mod) ? "fracionada" : "lotacao";
 
+  // coordenadas aproximadas do destino (comprovante gerado na nova tentativa)
+  const COORD = {
+    "Curitiba": [-25.4284, -49.2733], "Porto Alegre": [-30.0346, -51.2177], "Belo Horizonte": [-19.9167, -43.9345],
+    "Joinville": [-26.3045, -48.8487], "Caxias do Sul": [-29.1678, -51.1794], "Florianópolis": [-27.5954, -48.548],
+    "Ribeirão Preto": [-21.1775, -47.8103], "Londrina": [-23.3045, -51.1696], "Rio de Janeiro": [-22.9068, -43.1729],
+    "Uberlândia": [-18.9186, -48.2772], "Blumenau": [-26.9194, -49.0661], "São José dos Campos": [-23.1791, -45.8872],
+    "Maringá": [-23.4205, -51.9333], "Pelotas": [-31.7654, -52.3376], "Juiz de Fora": [-21.7642, -43.3503],
+    "Chapecó": [-27.1004, -52.6152], "Santos": [-23.9608, -46.3336], "Ponta Grossa": [-25.095, -50.1619],
+    "Campinas": [-22.9056, -47.0608], "São Paulo": [-23.5505, -46.6333], "Belém": [-1.4558, -48.4902],
+  };
+
+  /* ---------- PREVISÃO CALCULADA (mesmas regras de prazo do calculador de frete) ----------
+     Prazos: /js/precos.js (VelozPrecos.PRAZO). Sem ele carregado, os mesmos números padrão.
+     Distância: linha reta entre as cidades × 1,3 (≈ estrada). Cidade fora da lista: capital da UF. */
+  const MAIS_COORD = {
+    Vinhedo: [-23.0302, -46.9833], "Sumaré": [-22.8219, -47.2669], "Jundiaí": [-23.1857, -46.8978], "Paulínia": [-22.7542, -47.1488],
+    "S. José do Rio Preto": [-20.8113, -49.3758], "São José do Rio Preto": [-20.8113, -49.3758], Toledo: [-24.7246, -53.7412],
+    "Marechal Cândido Rondon": [-24.5566, -54.0566], Cascavel: [-24.9555, -53.4552], Bauru: [-22.3246, -49.0871], Sorocaba: [-23.5015, -47.4526],
+  };
+  const CAPITAL_UF = {
+    AC: [-9.9747, -67.81], AL: [-9.6658, -35.735], AP: [0.0349, -51.0694], AM: [-3.119, -60.0217], BA: [-12.9714, -38.5014],
+    CE: [-3.7319, -38.5267], DF: [-15.7939, -47.8828], ES: [-20.3155, -40.3128], GO: [-16.6869, -49.2648], MA: [-2.5307, -44.3068],
+    MT: [-15.601, -56.0974], MS: [-20.4697, -54.6201], MG: [-19.9167, -43.9345], PA: [-1.4558, -48.4902], PB: [-7.1195, -34.845],
+    PR: [-25.4284, -49.2733], PE: [-8.0476, -34.877], PI: [-5.0892, -42.8019], RJ: [-22.9068, -43.1729], RN: [-5.7945, -35.211],
+    RS: [-30.0346, -51.2177], RO: [-8.7612, -63.9004], RR: [2.8235, -60.6758], SC: [-27.5954, -48.548], SP: [-23.5505, -46.6333],
+    SE: [-10.9472, -37.0731], TO: [-10.184, -48.3336],
+  };
+  const coordDe = (cidade, uf) => COORD[cidade] || MAIS_COORD[cidade] || CAPITAL_UF[String(uf || "").toUpperCase()] || COORD["São Paulo"];
+  function kmEntre(cidadeA, ufA, cidadeB, ufB) {
+    const [a, b] = [coordDe(cidadeA, ufA), coordDe(cidadeB, ufB)];
+    const rad = (g) => (g * Math.PI) / 180;
+    const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
+    return Math.max(15, 2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3);
+  }
+  // modalidade → regra de prazo do calculador
+  const regraDaModalidade = (mod) =>
+    /express/i.test(mod || "") && !/dedicad/i.test(mod || "") ? "express" : /dedicad|lota[çc]|pesada/i.test(mod || "") ? "dedicado" : "fracionada";
+  const ehDiaUtil = (d) => d.getDay() !== 0 && d.getDay() !== 6;
+  function somarDiasUteis(data, n) {
+    const d = new Date(data);
+    let falta = n;
+    while (falta > 0) {
+      d.setDate(d.getDate() + 1);
+      if (ehDiaUtil(d)) falta--;
+    }
+    return d;
+  }
+  // data/hora limite: a partir da coleta, pelos mesmos prazos da cotação
+  function prazoLimite(regra, km, coletadoEm) {
+    const P = (window.VelozPrecos && window.VelozPrecos.PRAZO) || { fracionadaKmDia: 500, expressKmDia: 700, dedicadoMesmoDiaKm: 350, dedicadoKmDia: 650 };
+    const base = new Date(coletadoEm);
+    let fim;
+    if (regra === "express") fim = somarDiasUteis(base, Math.max(1, Math.ceil(km / P.expressKmDia)));
+    else if (regra === "dedicado") {
+      if (km <= P.dedicadoMesmoDiaKm) {
+        fim = new Date(base);
+        fim.setHours(22, 0, 0, 0);
+        return fim;
+      }
+      fim = new Date(base);
+      fim.setDate(fim.getDate() + Math.ceil(km / P.dedicadoKmDia)); // dias corridos (o caminhão não para)
+      if (!ehDiaUtil(fim)) fim = somarDiasUteis(fim, 1); // o destinatário não recebe no fim de semana
+    } else fim = somarDiasUteis(base, 1 + Math.ceil(km / P.fracionadaKmDia) + 1); // "X a X+1 dias": vale o limite
+    fim.setHours(18, 0, 0, 0);
+    return fim;
+  }
+  // "Hoje, até 18:00" · "Amanhã, até 18:00" · "Qui 04/12, até 18:00" (+ "em atraso" se já passou)
+  function textoLimite(fim) {
+    const SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const d0 = new Date();
+    d0.setHours(0, 0, 0, 0);
+    const d1 = new Date(fim);
+    d1.setHours(0, 0, 0, 0);
+    const n = Math.round((d1 - d0) / 86400000);
+    const hm = `${String(fim.getHours()).padStart(2, "0")}:${String(fim.getMinutes()).padStart(2, "0")}`;
+    const dia = n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `${SEM[fim.getDay()]} ${String(fim.getDate()).padStart(2, "0")}/${String(fim.getMonth() + 1).padStart(2, "0")}`;
+    return `${dia}, até ${hm}${fim < new Date() ? " (em atraso)" : ""}`;
+  }
+  const NOME_REGRA = { express: "Express", fracionada: "Fracionada", dedicado: "Dedicado" };
+
   /* ---------- 1) cargas em movimento (monitoramento, telemetria) ---------- */
   const LISTA = [
     { cte: "894012", nf: "049.201", cidade: "Curitiba", uf: "PR", mod: "Express 24h", status: "entrega", rotulo: "Saiu p/ Entrega", eta: "Hoje, 15:45", hoje: true, obs: "Rota Urbana PR-01", local: "Rota Urbana PR-01 • Curitiba", dest: "Distribuidora Sulmetais Ltda", bairro: "Polo CIC", vols: 32, kg: 1180, dias: -1 },
@@ -289,8 +369,211 @@
   // coleta para envio: código de rastreio VLZ-{CT-e}-{UF da planta}
   const novoCodigoColeta = (uf = "SP") => `VLZ-${proximoCte()}-${uf}`;
 
+  /* ---------- 5) MODO BANCO (Supabase) ----------
+     Logado pelo banco: as listas vêm da cópia que o /js/banco.js guarda na sessão
+     ("velozlog:banco"). Sem ela (visitante ou demonstração), valem as listas acima. */
+  const BANCO = (() => {
+    try {
+      const sessao = JSON.parse(sessionStorage.getItem("velozlog:sessao") || "null");
+      if (!sessao) return null;
+      const c = JSON.parse(sessionStorage.getItem("velozlog:banco") || "null");
+      if (c && c.dados && Array.isArray(c.dados.remessas)) return c.dados;
+      // logado pelo banco, mas os dados ainda não chegaram: portal VAZIO (o banco.js tenta de
+      // novo e recarrega) — nunca as cargas de demonstração como se fossem do cliente
+      if (sessao.perfil)
+        return { perfil: sessao.perfil, empresa: null, remessas: [], coletas: [], eventos: [], comprovantes: [], ocorrencias: [], andamentos: [], veiculos: [], motoristas: [] };
+      return null;
+    } catch {
+      return null;
+    }
+  })();
+  const MODO_BANCO = !!BANCO;
+
+  const ROTULOS = {
+    coleta: "Aguardando Coleta",
+    hub: "No Hub (cross-docking)",
+    transito: "Em Trânsito",
+    entrega: "Saiu p/ Entrega",
+    ocorrencia: "Ocorrência na Entrega",
+    entregue: "Entregue",
+  };
+  const horaMin = (d) => `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  const diasDeHoje = (d) => Math.round((new Date(d).setHours(0, 0, 0, 0) - HOJE.getTime()) / 86400000);
+  // "Hoje, 15:45" · "Amanhã, 09:00" · "Ontem, 10:10" · "03/12, 18:00"
+  function quandoTexto(iso) {
+    const d = new Date(iso);
+    const n = diasDeHoje(d);
+    const dia = n === 0 ? "Hoje" : n === 1 ? "Amanhã" : n === -1 ? "Ontem" : `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;
+    return `${dia}, ${horaMin(d)}`;
+  }
+
+  /* ---------- ANDAMENTO DAS CARGAS (lançado pela equipe VelozLog) ----------
+     Mesmas etapas e mesma ordem do banco (supabase/06-andamento-das-cargas.sql).
+     campos: o que a janela "Lançar ocorrência" pede em cada etapa. */
+  const ETAPAS = {
+    pedido: {
+      pedido_registrado: { titulo: "Pedido registrado", proximas: ["aguardando_nf", "nf_emitida"] },
+      aguardando_nf: { titulo: "Aguardando NF-e", proximas: ["nf_emitida"] },
+      nf_emitida: { titulo: "NF-e emitida", proximas: ["veiculo_selecionado"], campos: ["nf"] },
+      veiculo_selecionado: { titulo: "Veículo selecionado", proximas: ["em_rota_coleta"], campos: ["veiculo", "motorista"] },
+      em_rota_coleta: { titulo: "Em rota para coleta", proximas: ["coletado"] },
+      coletado: { titulo: "Coletado", proximas: ["recebido_cd"] },
+      recebido_cd: { titulo: "Recebido no CD", proximas: ["aguardando_despacho"] },
+      aguardando_despacho: { titulo: "Aguardando despacho", proximas: ["despachado"] },
+      despachado: { titulo: "Despachado", proximas: ["em_transito"] },
+      em_transito: { titulo: "Em trânsito", proximas: ["chegada_base"] },
+      chegada_base: { titulo: "Chegada à base de destino", proximas: ["saiu_entrega"] },
+      saiu_entrega: { titulo: "Saiu para entrega", proximas: ["entregue"] },
+      entregue: { titulo: "Entregue", proximas: [], campos: ["recebedor", "doc"] },
+    },
+    devolucao: {
+      devolucao_solicitada: { titulo: "Devolução solicitada", proximas: ["aguardando_nf_dev", "nf_dev_emitida"] },
+      aguardando_nf_dev: { titulo: "Aguardando NF de devolução", proximas: ["nf_dev_emitida"] },
+      nf_dev_emitida: { titulo: "NF de devolução emitida", proximas: ["veiculo_selecionado"], campos: ["nf"] },
+      veiculo_selecionado: { titulo: "Veículo selecionado", proximas: ["em_rota_coleta"], campos: ["veiculo", "motorista"] },
+      em_rota_coleta: { titulo: "Em rota para coleta", proximas: ["coletado"] },
+      coletado: { titulo: "Mercadoria coletada", proximas: ["em_transito_cd"] },
+      em_transito_cd: { titulo: "Em trânsito para o CD", proximas: ["recebido_cd"] },
+      recebido_cd: { titulo: "Recebida no CD", proximas: [] },
+    },
+  };
+  // andamento do banco → evento da linha do tempo do rastreio (horário real)
+  function eventoDoAndamento(a) {
+    const d = new Date(a.ocorrido_em);
+    return { titulo: a.titulo, local: a.local || "", texto: a.obs || "", quando: `${dois(d.getDate())}/${dois(d.getMonth() + 1)} ${horaMin(d)}`, ts: d.getTime(), etapa: a.etapa };
+  }
+  // linha do tempo: o andamento lançado + as ocorrências (problemas) registradas na carga
+  function linhaDoTempo(andamentos, eventos) {
+    const ocorrencias = (eventos || []).filter((e) => e.tipo === "ocorrencia" || !andamentos.length);
+    return [
+      ...andamentos.map(eventoDoAndamento),
+      ...ocorrencias.map((e) => {
+        const d = new Date(e.ocorrido_em);
+        return { titulo: e.titulo, local: e.local || "", texto: e.texto || "", quando: `${dois(d.getDate())}/${dois(d.getMonth() + 1)} ${horaMin(d)}`, ts: d.getTime(), ...(e.tipo === "ocorrencia" ? { tipo: "ocorrencia" } : {}) };
+      }),
+    ].sort((a, b) => b.ts - a.ts);
+  }
+
+  function extrasDoCache(r) {
+    if (!BANCO) return {};
+    return {
+      andamentos: (BANCO.andamentos || []).filter((a) => a.remessa_id === r.id),
+      eventos: (BANCO.eventos || []).filter((e) => e.remessa_id === r.id),
+      comprovante: (BANCO.comprovantes || []).find((c) => c.remessa_id === r.id) || null,
+      empresa: BANCO.empresa ? BANCO.empresa.nome_fantasia || BANCO.empresa.razao_social : "",
+    };
+  }
+  // linha da tabela remessas → carga no formato do site.
+  // x: { eventos, comprovante, empresa } — do cache do portal ou do rastreio público
+  function remessaDoBanco(r, x = extrasDoCache(r)) {
+    const base = r.despachado_em || r.criado_em;
+    const dias = diasDeHoje(new Date(base));
+    const entregue = r.status === "entregue";
+    const comp = entregue ? x.comprovante : null;
+    const andamentos = (x.andamentos || []).slice().sort((a, b) => Date.parse(b.ocorrido_em) - Date.parse(a.ocorrido_em));
+    const eventos = linhaDoTempo(andamentos, x.eventos);
+    const empresa = x.empresa || "";
+    const eta = entregue && r.entregue_em
+      ? `Entregue em ${quandoTexto(r.entregue_em)}`
+      : r.previsao_entrega
+        ? quandoTexto(r.previsao_entrega)
+        : r.prazo_texto || "A definir";
+    const m = {
+      id: r.id,
+      cte: r.cte_numero,
+      serie: /^\d+$/.test(r.cte_serie || "") ? `Série ${r.cte_serie}` : r.cte_serie || "Série 1",
+      chave: r.nf_numero ? `NF ${r.nf_numero}` : "Aguardando emissão",
+      nf: r.nf_numero || "A vincular",
+      pedido: r.pedido || "—",
+      cidade: r.cidade_destino,
+      uf: r.uf_destino,
+      bairro: r.bairro_destino || "",
+      dest: r.destinatario,
+      vols: r.volumes,
+      kg: Number(r.peso_kg),
+      dias,
+      despacho: r.despachado_em ? (dias === 0 ? "Hoje" : longa(dias)) : "Aguardando coleta",
+      despachoHora: r.despachado_em ? `${horaMin(new Date(r.despachado_em))} (Hub SP-01)` : r.observacao || "Coleta em alocação",
+      hub: "Hub SP-01",
+      origemInfo: { nome: `${r.cidade_origem} (${r.uf_origem})`, sub: [empresa, r.cidade_origem, r.uf_origem].filter(Boolean).join(" • "), uf: r.uf_origem },
+      codigoRastreio: r.codigo_rastreio || null,
+      mod: r.modalidade,
+      modTipo: tipoDaModalidade(r.modalidade),
+      status: r.status,
+      rotulo: ROTULOS[r.status] || r.status,
+      eta,
+      prev: entregue && r.entregue_em ? quandoTexto(r.entregue_em) : eta,
+      prevNota: r.observacao || (r.prazo_texto ? "Prazo simulado" : ""),
+      obs: r.observacao || "",
+      local: r.local_atual || "",
+      hoje: !entregue && !!r.previsao_entrega && diasDeHoje(new Date(r.previsao_entrega)) === 0,
+      doPortal: !entregue, // ainda não faturada (as faturas só listam CT-es entregues)
+    };
+    if (eventos.length) m.eventos = eventos;
+    // andamento: tipo e etapa atual (a janela "Lançar ocorrência" oferece a próxima)
+    m.tipoAndamento = "pedido";
+    m.etapaAtual = andamentos.length ? andamentos[0].etapa : "pedido_registrado";
+
+    // despachado (e ainda não entregue): previsão de entrega pelos prazos do calculador de frete,
+    // contada da coleta. Uma previsão gravada no banco (previsao_entrega) tem prioridade.
+    const despachado = andamentos.find((a) => a.etapa === "despachado");
+    // antes do despacho NÃO há previsão de entrega (ela nasce no despacho, pelo prazo da modalidade)
+    if (!despachado && !entregue && andamentos.length) {
+      m.eta = m.prev = "Definida no despacho";
+      m.prevNota = (ETAPAS.pedido[m.etapaAtual] || {}).titulo || "Aguardando despacho";
+      m.hoje = false;
+    }
+    if (despachado && !entregue && !r.previsao_entrega) {
+      const coletado = andamentos.find((a) => a.etapa === "coletado");
+      const regra = regraDaModalidade(r.modalidade);
+      const km = kmEntre(r.cidade_origem, r.uf_origem, r.cidade_destino, r.uf_destino);
+      const fim = prazoLimite(regra, km, (coletado || despachado).ocorrido_em);
+      m.previsaoCalculada = fim.getTime();
+      m.eta = m.prev = textoLimite(fim);
+      m.prevNota = `Prazo ${NOME_REGRA[regra]} • ~${Math.round(km)} km`;
+      m.hoje = diasDeHoje(fim) === 0;
+    }
+    m.canal = r.canal || null;
+    m.criadoEm = r.criado_em || null;
+    m.entregueEm = r.entregue_em || null; // ocorrências pós-entrega: até 7 dias
+    if (comp && comp.recebedor_nome) {
+      const d = new Date(comp.recebido_em);
+      const coord = comp.latitude != null ? [Number(comp.latitude), Number(comp.longitude)] : COORD[r.cidade_destino] || COORD["São Paulo"];
+      m.pod = {
+        recebedor: comp.recebedor_nome,
+        doc: "Documento protegido (LGPD)",
+        carimbo: `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} às ${horaMin(d)}:${dois(d.getSeconds())}`,
+        lat: coord[0],
+        lng: coord[1],
+        raio: 5,
+        local: `${r.cidade_destino} / ${r.uf_destino}${r.bairro_destino ? ` • ${r.bairro_destino}` : ""}`,
+        registro: `#VL-${r.cte_numero}`,
+        entregador: "Equipe VelozLog",
+        conferente: comp.recebedor_nome,
+      };
+    }
+    return m;
+  }
+
   // registra um pedido novo e devolve o código de rastreio (próximo CT-e livre da sequência)
+  // modo banco: grava pela função solicitar_remessa e devolve uma Promise com o código
   function registrarPedido(dados) {
+    if (MODO_BANCO && window.VelozDB && window.VelozDB.configurado)
+      return window.VelozDB.solicitarRemessa({
+        cidade_origem: dados.origem.cidade,
+        uf_origem: dados.origem.uf,
+        cidade_destino: dados.destino.cidade,
+        uf_destino: dados.destino.uf,
+        bairro_destino: dados.destino.cep ? `CEP ${dados.destino.cep}` : null,
+        // "Dedicado Expresso / Same-Day" é o mesmo serviço: grava o nome base (lista do banco)
+        modalidade: String(dados.modalidade || "").replace(/\s*\/\s*Same-Day$/i, ""),
+        volumes: dados.vols,
+        peso_kg: dados.kg,
+        valor_frete: dados.valorNumero,
+        prazo_texto: dados.prazo,
+        pedido: dados.cotacao,
+        observacao: `Simulação B2B • ${dados.pagamento || "pagamento a definir"}`,
+      });
     const salvos = lerPedidos();
     const p = { ...dados, cte: proximoCte(), criada: Date.now() };
     try {
@@ -302,7 +585,7 @@
   }
 
   /* ---------- lista única e totais ---------- */
-  const TODOS = [...PEDIDOS, ...LISTA, ...CARGAS, ...HISTORICO];
+  const TODOS = MODO_BANCO ? BANCO.remessas.map((r) => remessaDoBanco(r)) : [...PEDIDOS, ...LISTA, ...CARGAS, ...HISTORICO];
 
   // totais de uma lista (padrão: todos). A tela de Manifestos recalcula pelo período.
   function totais(lista = TODOS) {
@@ -324,6 +607,26 @@
   // coletas agendadas pelo cliente na tela "Solicitar Coleta" (guardadas no navegador)
   const CHAVE_COLETAS = "velozlog:coletas";
   function coletasSolicitadas() {
+    // modo banco: as coletas da empresa (tabela coletas)
+    if (MODO_BANCO)
+      return (BANCO.coletas || []).map((c) => ({
+        protocolo: c.protocolo,
+        tipo: c.tipo,
+        criada: Date.parse(c.criado_em),
+        origem: c.origem,
+        doca: c.doca || "—",
+        veiculo: c.veiculo || "A definir",
+        motorista: c.motorista,
+        vol: c.volumes_texto || "—",
+        kg: Number(c.peso_kg),
+        status: c.status,
+        referencia: c.referencia || null,
+        destinatario: c.destinatario || null,
+        cidadeDestino: c.cidade_destino || null,
+        ufDestino: c.uf_destino || null,
+        notas: c.notas || null,
+        andamentos: (BANCO.andamentos || []).filter((a) => a.coleta_id === c.id),
+      }));
     try {
       const lista = JSON.parse(localStorage.getItem(CHAVE_COLETAS) || "[]");
       return Array.isArray(lista) ? lista : [];
@@ -392,29 +695,93 @@
     const estado = ESTADOS_OC[o.estado] ? o.estado : "analise";
     return { ...o, estado, status: ESTADOS_OC[estado].rotulo, historico: Array.isArray(o.historico) ? o.historico : [] };
   };
+  // linha da tabela ocorrencias (banco) → ocorrência no formato do site
+  const ocorrenciaDoBanco = (r) => ({
+    protocolo: r.protocolo,
+    cte: r.cte,
+    codigo: r.codigo,
+    cidade: r.cidade || "",
+    uf: r.uf || "",
+    tipo: r.tipo,
+    quando: r.ocorrido_em,
+    volumes: r.volumes,
+    descricao: r.descricao || "",
+    contato: r.contato || "",
+    fotos: r.fotos || 0,
+    estado: r.estado,
+    historico: Array.isArray(r.historico) ? r.historico : [],
+    criada: Date.parse(r.criado_em || r.criada) || Date.now(),
+  });
+  // modo banco: ocorrências da empresa (cópia da sessão, atualizada a cada gravação)
+  const OC_BANCO = MODO_BANCO ? (BANCO.ocorrencias || []).slice() : null;
+  // rastreio público: ocorrência vigente da carga consultada (só etapa e horários)
+  const OC_PUBLICAS = [];
+  function guardarOcBanco() {
+    try {
+      const c = JSON.parse(sessionStorage.getItem("velozlog:banco") || "null");
+      if (c && c.dados) {
+        c.dados.ocorrencias = OC_BANCO;
+        sessionStorage.setItem("velozlog:banco", JSON.stringify(c));
+      }
+    } catch {
+      /* ignora: vale nesta tela */
+    }
+  }
+
   // mais recentes primeiro · cte: só as daquela carga
   function ocorrenciasCliente(cte) {
-    try {
-      const lista = JSON.parse(localStorage.getItem(CHAVE_OCORRENCIAS) || "[]");
-      if (!Array.isArray(lista)) return [];
-      const todas = lista.map(normalizar);
-      return cte ? todas.filter((o) => o.cte === cte) : todas;
-    } catch {
-      return [];
+    let todas;
+    if (MODO_BANCO) todas = OC_BANCO.map(ocorrenciaDoBanco).map(normalizar);
+    else {
+      try {
+        const lista = JSON.parse(localStorage.getItem(CHAVE_OCORRENCIAS) || "[]");
+        todas = Array.isArray(lista) ? lista.map(normalizar) : [];
+      } catch {
+        todas = [];
+      }
     }
+    todas = [...todas, ...OC_PUBLICAS].sort((a, b) => b.criada - a.criada);
+    return cte ? todas.filter((o) => o.cte === cte) : todas;
   }
   function gravar(lista, detalhe) {
     localStorage.setItem(CHAVE_OCORRENCIAS, JSON.stringify(lista.slice(0, 50)));
     document.dispatchEvent(new CustomEvent("vl:ocorrencias", { detail: detalhe }));
   }
+  // modo banco: troca/insere a linha devolvida pelo banco e avisa as telas
+  function aplicarDoBanco(linha) {
+    const i = OC_BANCO.findIndex((x) => x.protocolo === linha.protocolo);
+    if (i >= 0) OC_BANCO[i] = linha;
+    else OC_BANCO.unshift(linha);
+    guardarOcBanco();
+    const o = normalizar(ocorrenciaDoBanco(linha));
+    document.dispatchEvent(new CustomEvent("vl:ocorrencias", { detail: o }));
+    return o;
+  }
+  // registra · modo banco: Promise com a ocorrência (o banco gera o protocolo OCR-…)
   function salvarOcorrencia(o) {
+    if (MODO_BANCO && window.VelozDB && window.VelozDB.configurado)
+      return window.VelozDB.registrarOcorrencia({
+        cte: o.cte,
+        codigo: o.codigo,
+        cidade: o.cidade,
+        uf: o.uf,
+        tipo: o.tipo,
+        quando: o.quando,
+        volumes: o.volumes,
+        descricao: o.descricao,
+        contato: o.contato,
+        fotos: o.fotos,
+      }).then(aplicarDoBanco);
     const nova = normalizar({ ...o, estado: "analise", historico: [] });
     gravar([nova, ...ocorrenciasCliente()], nova);
     return nova;
   }
   // tratamento: muda a etapa e guarda no andamento (quem/quando/o quê)
+  // modo banco: Promise (o banco só aceita as etapas permitidas)
   function atualizarOcorrencia(protocolo, estado, extra = {}) {
     if (!ESTADOS_OC[estado]) throw new Error("estado inválido: " + estado);
+    if (MODO_BANCO && window.VelozDB && window.VelozDB.configurado)
+      return window.VelozDB.tratarOcorrencia(protocolo, estado, extra).then(aplicarDoBanco);
     const lista = ocorrenciasCliente();
     const o = lista.find((x) => x.protocolo === protocolo);
     if (!o) throw new Error("ocorrência não encontrada: " + protocolo);
@@ -432,16 +799,6 @@
     return o && ESTADOS_OC[o.estado].fase === "aberta" ? o : null;
   };
 
-  // coordenadas aproximadas do destino (comprovante gerado na nova tentativa)
-  const COORD = {
-    "Curitiba": [-25.4284, -49.2733], "Porto Alegre": [-30.0346, -51.2177], "Belo Horizonte": [-19.9167, -43.9345],
-    "Joinville": [-26.3045, -48.8487], "Caxias do Sul": [-29.1678, -51.1794], "Florianópolis": [-27.5954, -48.548],
-    "Ribeirão Preto": [-21.1775, -47.8103], "Londrina": [-23.3045, -51.1696], "Rio de Janeiro": [-22.9068, -43.1729],
-    "Uberlândia": [-18.9186, -48.2772], "Blumenau": [-26.9194, -49.0661], "São José dos Campos": [-23.1791, -45.8872],
-    "Maringá": [-23.4205, -51.9333], "Pelotas": [-31.7654, -52.3376], "Juiz de Fora": [-21.7642, -43.3503],
-    "Chapecó": [-27.1004, -52.6152], "Santos": [-23.9608, -46.3336], "Ponta Grossa": [-25.095, -50.1619],
-    "Campinas": [-22.9056, -47.0608], "São Paulo": [-23.5505, -46.6333], "Belém": [-1.4558, -48.4902],
-  };
   const doisD = (n) => String(n).padStart(2, "0");
 
   // prazo aproximado da devolução: distância destino → hub de Campinas
@@ -538,6 +895,39 @@
     { placa: "ITJ-6602", regiao: "portos", pos: [-26.72, -48.68], motorista: "Lucas Bernardi", de: "Joinville (SC)", para: "Itajaí (SC)", vel: 80, atualizado: 2 },
   ];
 
+  /* ---------- FROTA DO BANCO (modo banco): mapa da Visão Geral e Telemetria ----------
+     Vem de telemetria_frota(): veículos cadastrados, carga ligada e últimas posições do rastreador.
+     Veículo sem nenhuma posição registrada não aparece no mapa (não há onde desenhar). */
+  const UF_SUL_SUDESTE = ["PR", "SC", "RS", "SP", "RJ", "MG", "ES"];
+  function regiaoDaTelemetria(t) {
+    const c = t.carga;
+    if (c && /santos|paranagu|itaja/i.test(c.destino || "")) return "portos";
+    if (c && c.uf_destino) return UF_SUL_SUDESTE.includes(c.uf_destino) ? "sul" : "centro";
+    const p = (t.posicoes || [])[0];
+    return p && Number(p.lat) > -20.5 ? "centro" : "sul";
+  }
+  const minutosDesde = (iso) => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  const FROTA_BANCO = MODO_BANCO
+    ? (BANCO.telemetria || [])
+        .filter((t) => t.posicoes && t.posicoes.length)
+        .map((t) => {
+          const p = t.posicoes[0];
+          const vel = Math.round(Number(p.vel) || 0);
+          const min = minutosDesde(p.em);
+          return {
+            placa: t.placa,
+            regiao: regiaoDaTelemetria(t),
+            pos: [Number(p.lat), Number(p.lng)],
+            motorista: t.motorista ? t.motorista.nome : "Sem motorista vinculado",
+            de: t.carga ? t.carga.origem : "CD Campinas (Hub SP-01)",
+            para: t.carga ? t.carga.destino : "Sem carga vinculada",
+            vel,
+            alerta: vel > 90 || min > 30, // acima do limite ou sem sinal há mais de 30 min
+            atualizado: min,
+          };
+        })
+    : null;
+
   // corredores do carrossel da Visão Geral (mesmas regiões da Telemetria)
   const CORREDORES = [
     {
@@ -594,9 +984,9 @@
     return d.getTime();
   };
   const COLETAS_BASE = [
-    { protocolo: `COL-${ANO_ATUAL}-8841`, tipo: "devolucao", criada: momento(0, 10, 15), origem: "Planta Vinhedo - SP", doca: "Doca Central #03", veiculo: "VUC Sider (PL-9921)", motorista: "Edson Carvalho (Buonny OK)", vol: "6 Paletes", kg: 2100, status: "caminho" },
-    { protocolo: `COL-${ANO_ATUAL}-8790`, tipo: "devolucao", criada: momento(-1, 16, 40), origem: "Techno Park Campinas", doca: "Doca Externa #12", veiculo: "Truck 6x2 (EZ-4402)", motorista: "Claudio M. Bastos", vol: "14 Paletes", kg: 7800, status: "hub" },
-    { protocolo: `COL-${ANO_ATUAL}-8702`, tipo: "devolucao", criada: momento(-6, 9, 0), origem: "Planta Vinhedo - SP", doca: "Galpão A-4", veiculo: "Toco Baú (BR-1180)", motorista: "Rogério Antunes", vol: "4 Paletes", kg: 1250, status: "concluido" },
+    { protocolo: `COL-${ANO_ATUAL}-8841`, tipo: "devolucao", referencia: "VLZ-0089241-SP", criada: momento(0, 10, 15), origem: "Distribuidora Sulmetais Ltda - Curitiba/PR", doca: "Recebimento do destinatário", veiculo: "VUC Sider (PL-9921)", motorista: "Edson Carvalho (Buonny OK)", vol: "6 Paletes", kg: 2100, status: "caminho" },
+    { protocolo: `COL-${ANO_ATUAL}-8790`, tipo: "devolucao", referencia: "VLZ-0089287-SP", criada: momento(-1, 16, 40), origem: "Agro Peças Londrina Ltda - Londrina/PR", doca: "Recebimento do destinatário", veiculo: "Truck 6x2 (EZ-4402)", motorista: "Claudio M. Bastos", vol: "14 Paletes", kg: 7800, status: "hub" },
+    { protocolo: `COL-${ANO_ATUAL}-8702`, tipo: "devolucao", referencia: "VLZ-0089201-SP", criada: momento(-6, 9, 0), origem: "Construtora Atlântica S.A. - Santos/SP", doca: "Recebimento do destinatário", veiculo: "Toco Baú (BR-1180)", motorista: "Rogério Antunes", vol: "4 Paletes", kg: 1250, status: "concluido" },
   ];
   // "Hoje, 10:15" · "Ontem, 16:40" · "21/11/2026"
   function dataColeta(ms) {
@@ -610,11 +1000,31 @@
   // todas as coletas: as confirmadas pelo cliente (mais recentes) + a base
   function coletas() {
     const salvas = coletasSolicitadas().map((c) => ({ ...c, criada: c.criada || Date.now() }));
-    return [...salvas, ...COLETAS_BASE].map((c) => ({ ...c, data: dataColeta(c.criada) }));
+    return [...salvas, ...(MODO_BANCO ? [] : COLETAS_BASE)].map((c) => ({ ...c, data: dataColeta(c.criada) }));
   }
 
   // coleta no formato que o rastreio e o card da home já sabem mostrar
   const ETAPAS_COLETA = ["Solicitação registrada", "Veículo alocado", "Motorista a caminho", "Coletado no hub"];
+  // devolução (COL): só termina quando a mercadoria é RECEBIDA NO CD
+  const ETAPAS_DEVOLUCAO = ["Devolução solicitada", "Mercadoria coletada", "Em trânsito para o CD", "Recebida no CD"];
+  // etapa lançada → posição na régua (etapa 4 = concluída: barra cheia), % e situação
+  const REGUA_DEVOLUCAO = {
+    devolucao_solicitada: { etapa: 0, progresso: 10, status: "coleta" },
+    aguardando_nf_dev: { etapa: 0, progresso: 12, status: "coleta" },
+    nf_dev_emitida: { etapa: 0, progresso: 18, status: "coleta" },
+    veiculo_selecionado: { etapa: 0, progresso: 25, status: "coleta" },
+    em_rota_coleta: { etapa: 0, progresso: 35, status: "transito" },
+    coletado: { etapa: 1, progresso: 55, status: "transito" },
+    em_transito_cd: { etapa: 2, progresso: 80, status: "transito" },
+    recebido_cd: { etapa: 4, progresso: 100, status: "entregue" },
+  };
+  // sem andamento lançado (dados antigos): pela situação da coleta
+  const DEVOLUCAO_POR_STATUS = { alocacao: "devolucao_solicitada", caminho: "em_rota_coleta", hub: "em_transito_cd", concluido: "recebido_cd" };
+  const TITULO_DEVOLUCAO = {
+    devolucao_solicitada: "Devolução solicitada", aguardando_nf_dev: "Aguardando NF de devolução", nf_dev_emitida: "NF de devolução emitida",
+    veiculo_selecionado: "Veículo selecionado", em_rota_coleta: "Em rota para coleta", coletado: "Mercadoria coletada",
+    em_transito_cd: "Em trânsito para o CD", recebido_cd: "Recebida no CD",
+  };
   const SITUACAO_COLETA = {
     alocacao: { tag: "Aguardando alocação", progresso: 15, etapa: 0, status: "coleta" },
     caminho: { tag: "Motorista a caminho", progresso: 60, etapa: 2, status: "transito" },
@@ -628,50 +1038,146 @@
       const d = new Date(ms);
       return `${doisD(d.getDate())}/${doisD(d.getMonth() + 1)} ${doisD(d.getHours())}:${doisD(d.getMinutes())}`;
     };
+    const min = (n) => t0 + n * 60000;
     const cidadePlanta = /vinhedo/i.test(c.origem) ? "Vinhedo" : /sumar/i.test(c.origem) ? "Sumaré" : /jundia/i.test(c.origem) ? "Jundiaí" : "Campinas";
-    // histórico da coleta (mais recente primeiro); horários a partir da solicitação
-    const passos = [
-      { titulo: "Solicitação de coleta registrada", local: `${c.origem} • ${c.doca}`, texto: `${c.vol} • ${Number(c.kg).toLocaleString("pt-BR")} kg. Protocolo ${c.protocolo}.`, quando: hm(t0) },
+    // COL = devolução: busca no destinatário um pedido JÁ ENTREGUE e leva de volta ao CD
+    // VLZ = coleta para envio: pedido NOVO, da planta até o destinatário da NF-e
+    const devolucao = c.tipo === "devolucao" || /^COL/.test(c.protocolo);
+    // "Distribuidora X - Curitiba/PR" → cidade e UF do ponto de coleta (devolução)
+    const [, cidadeColeta, ufColeta] = /-\s*([^-/]+)\/([A-Z]{2})\s*$/.exec(c.origem || "") || [];
+    const CD = "CD Campinas (Hub SP-01)";
+    const temDestino = !devolucao && c.cidadeDestino && c.ufDestino;
+    const destinoFinal = temDestino ? `${c.destinatario ? c.destinatario + " • " : ""}${c.cidadeDestino}/${c.ufDestino}` : "Destinatário da NF-e";
+    const notasTexto = c.notas ? `NF-e ${c.notas}` : "";
+
+    /* ocorrências da coleta (da mais antiga à mais recente), até a situação atual:
+       registrada → NF-e vinculada → veículo alocado → em trânsito para coleta → coleta realizada →
+       envio:     recebida no CD → aguardando despacho → despacho realizado (a caminho do destinatário)
+       devolução: em trânsito para o CD → devolução recebida no CD */
+    const linha = [
+      {
+        titulo: devolucao ? "Coleta de devolução registrada" : "Pedido de coleta registrado",
+        local: `${c.origem} • ${c.doca}`,
+        texto: `${c.vol} • ${Number(c.kg).toLocaleString("pt-BR")} kg. Protocolo ${c.protocolo}${devolucao && c.referencia ? ` • pedido devolvido ${c.referencia}` : ""}${temDestino ? ` • entrega em ${destinoFinal}` : ""}.`,
+        quando: hm(t0),
+      },
     ];
+    if (notasTexto)
+      linha.push({
+        titulo: devolucao ? "NF-e de devolução vinculada" : "NF-e emitida e vinculada",
+        local: "Portal B2B VelozLog",
+        texto: `${notasTexto} conferida${c.notas.includes(",") ? "s" : ""} e vinculada${c.notas.includes(",") ? "s" : ""} à coleta.`,
+        quando: hm(min(5)),
+      });
     if (s.etapa >= 1)
-      passos.unshift({ titulo: "Veículo alocado", local: "Torre de Controle VelozLog", texto: `${c.veiculo} • motorista ${c.motorista}.`, quando: hm(t0 + 25 * 60000) });
+      linha.push({ titulo: "Veículo alocado", local: "Torre de Controle VelozLog", texto: `${c.veiculo} • motorista ${c.motorista}.`, quando: hm(min(25)) });
     if (s.etapa >= 2)
-      passos.unshift({ titulo: "Motorista a caminho da planta", local: `A caminho de ${c.origem}`, texto: "Chegada prevista dentro da janela agendada.", quando: hm(t0 + 50 * 60000) });
-    if (s.etapa >= 4)
-      passos.unshift({ titulo: c.status === "concluido" ? "Coleta concluída com canhoto" : "Carga coletada e recebida no Hub SP-01", local: "Hub SP-01 • Campinas (SP)", texto: "Conferência de volumes e peso realizada no hub.", quando: hm(t0 + 4 * 3600000) });
+      linha.push({
+        titulo: "Em trânsito para coleta",
+        local: `A caminho de ${c.origem}`,
+        texto: devolucao ? "Motorista a caminho do destinatário para retirar a mercadoria." : "Motorista a caminho da planta, dentro da janela agendada.",
+        quando: hm(min(50)),
+      });
+    if (s.etapa >= 4) {
+      linha.push({
+        titulo: devolucao ? "Mercadoria coletada no destinatário" : "Coleta realizada",
+        local: `${c.origem}`,
+        texto: `${c.vol} • ${Number(c.kg).toLocaleString("pt-BR")} kg conferidos no carregamento.`,
+        quando: hm(min(180)),
+      });
+      if (devolucao) {
+        linha.push(
+          c.status === "concluido"
+            ? { titulo: "Devolução recebida no CD", local: CD, texto: "Conferência da mercadoria devolvida e reintegração ao estoque.", quando: hm(min(360)) }
+            : { titulo: "Em trânsito para o CD", local: `A caminho do ${CD}`, texto: "Mercadoria devolvida em viagem de retorno ao centro de distribuição.", quando: hm(min(200)) },
+        );
+      } else {
+        linha.push({ titulo: "Carga recebida no CD", local: CD, texto: "Conferência de peso, cubagem e volumes finalizada.", quando: hm(min(240)) });
+        linha.push(
+          c.status === "concluido"
+            ? { titulo: "Despacho realizado", local: CD, texto: `CT-e e MDF-e emitidos. Carga liberada para ${destinoFinal}.`, quando: hm(min(360)) }
+            : { titulo: "Aguardando despacho", local: CD, texto: `Carga em triagem e roteirização para ${destinoFinal}.`, quando: hm(min(250)) },
+        );
+      }
+    }
+    // andamento lançado pela equipe (banco): a linha do tempo real substitui a estimada
+    const lancados = (c.andamentos || []).slice().sort((a, b) => Date.parse(b.ocorrido_em) - Date.parse(a.ocorrido_em));
+    const passos = lancados.length ? lancados.map(eventoDoAndamento) : linha.reverse(); // mais recente primeiro
+    // devolução coletada (e ainda não recebida no CD): chegada ao CD pelo prazo Fracionada
+    let chegadaCd = null;
+    const coletouDev = devolucao && lancados.find((a) => a.etapa === "coletado");
+    if (coletouDev && !lancados.some((a) => a.etapa === "recebido_cd")) {
+      const km = kmEntre(cidadeColeta, ufColeta, "Campinas", "SP");
+      chegadaCd = { fim: prazoLimite("fracionada", km, coletouDev.ocorrido_em), km };
+    }
+
+    const eta = devolucao
+      ? c.status === "concluido" ? "Devolução recebida no CD" : s.etapa >= 4 ? "A caminho do CD" : c.status === "alocacao" ? "Alocando veículo" : "Chegada na janela agendada"
+      : c.status === "concluido" ? "Despachado ao destinatário" : s.etapa >= 4 ? "Aguardando despacho" : c.status === "alocacao" ? "Alocando veículo" : "Chegada na janela agendada";
 
     return {
       ehColeta: true,
       cte: c.protocolo, // chave das ocorrências / busca
       codigoRastreio: c.protocolo,
-      nf: "—",
-      cidade: "Campinas",
-      uf: "SP",
-      bairro: "Hub SP-01",
-      dest: "Hub SP-01 (triagem)",
+      nf: c.notas || "—",
+      // destino mostrado: devolução volta ao CD; envio vai para o destinatário da NF-e
+      cidade: temDestino ? c.cidadeDestino : "Campinas",
+      uf: temDestino ? c.ufDestino : "SP",
+      bairro: temDestino ? "" : "Hub SP-01",
+      dest: devolucao ? "CD Campinas (retorno)" : c.destinatario || "Hub SP-01 (triagem)",
       mod: `Coleta • ${c.veiculo}`,
       status: s.status,
       tag: s.tag,
       situacaoPropria: { tag: s.tag, progresso: s.progresso, etapa: s.etapa },
       etapas: ETAPAS_COLETA,
       rotulo: s.tag,
-      eta: s.etapa >= 4 ? (c.status === "concluido" ? "Coleta concluída" : "Coletada no hub") : c.status === "alocacao" ? "Alocando veículo" : "Chegada na janela agendada",
+      eta,
       rotuloPrevisao: "Situação da coleta",
       rotuloCurto: "Situação: ",
       obs: "",
-      local: s.etapa >= 4 ? "Hub SP-01 • Campinas (SP)" : `${c.veiculo} • ${c.motorista}`,
-      origemInfo: { nome: c.origem, sub: `Ind. ABC • ${cidadePlanta} • SP`, uf: "SP" },
+      local: s.etapa >= 4 ? CD : `${c.veiculo} • ${c.motorista}`,
+      origemInfo: devolucao
+        ? { nome: c.origem, sub: `Destinatário • ${cidadeColeta || "cliente"}${ufColeta ? ` • ${ufColeta}` : ""}`, uf: ufColeta || "SP" }
+        : { nome: c.origem, sub: `Ind. ABC • ${cidadePlanta} • SP`, uf: "SP" },
       eventos: passos,
       info: [
-        ["Serviço", c.tipo === "devolucao" || /^COL/.test(c.protocolo) ? "Coleta de devolução de mercadoria" : "Coleta para envio"],
+        ["Serviço", devolucao ? "Coleta de devolução de mercadoria" : "Coleta para envio (novo pedido)"],
         ["Protocolo", c.protocolo],
+        ...(devolucao && c.referencia ? [["Pedido devolvido", c.referencia]] : []),
+        ...(notasTexto ? [["Notas fiscais", notasTexto]] : []),
         ["Veículo", c.veiculo],
         ["Motorista", c.motorista],
         ["Volumes e peso", `${c.vol} • ${Number(c.kg).toLocaleString("pt-BR")} kg`],
         ["Ponto de coleta", `${c.origem} • ${c.doca}`],
-        ["Destino", "Hub SP-01 • Campinas (SP)"],
+        ["Destino", devolucao ? CD : temDestino ? `${destinoFinal} (via ${CD})` : CD],
       ],
       dias: 0,
+      // previsão de chegada ao CD (devolução já coletada)
+      // devolução: régua própria (Recebida no CD = concluída)
+      ...(devolucao
+        ? (() => {
+            const etapaDev = lancados.length ? lancados[0].etapa : DEVOLUCAO_POR_STATUS[c.status] || "devolucao_solicitada";
+            const r = REGUA_DEVOLUCAO[etapaDev] || REGUA_DEVOLUCAO.devolucao_solicitada;
+            const tag = TITULO_DEVOLUCAO[etapaDev] || s.tag;
+            return {
+              status: r.status,
+              tag,
+              rotulo: tag,
+              situacaoPropria: { tag, progresso: r.progresso, etapa: r.etapa },
+              etapas: ETAPAS_DEVOLUCAO,
+              ...(etapaDev === "recebido_cd"
+                ? { eta: "Recebida no CD", prev: "Concluída", prevNota: "Devolução finalizada no CD" }
+                : r.etapa === 0
+                  ? { eta: "Aguardando coleta no destinatário", prev: "Aguardando coleta", prevNota: tag }
+                  : {}), // coletada: a previsão de chegada ao CD (abaixo) assume
+            };
+          })()
+        : {}),
+      ...(chegadaCd
+        ? { eta: `Chegada ao CD: ${textoLimite(chegadaCd.fim)}`, prev: textoLimite(chegadaCd.fim), prevNota: `Prazo Fracionada • ~${Math.round(chegadaCd.km)} km`, previsaoCalculada: chegadaCd.fim.getTime() }
+        : {}),
+      tipoAndamento: "devolucao",
+      etapaAtual: lancados.length ? lancados[0].etapa : "devolucao_solicitada",
     };
   }
   // "COL-2026-8841", "col 2026 8841" ou "COL20268841"
@@ -691,6 +1197,9 @@
   // aceita o código de rastreio "VLZ-894012-SP" e também "CTE-894012" ou só "894012"
   // — e o protocolo de coleta "COL-2026-8841"
   function buscar(texto) {
+    // já consultado no banco pelo rastreio público (buscarNoBanco)
+    const chave = String(texto || "").toUpperCase().replace(/s+/g, "");
+    if (PUBLICOS.has(chave)) return PUBLICOS.get(chave);
     const coleta = buscarColeta(texto);
     if (coleta) return coleta;
     const numero = String(texto || "").replace(/\D/g, "");
@@ -699,8 +1208,91 @@
     return efetivo(TODOS.find((m) => m.cte === numero) || null);
   }
 
+  /* ---------- RASTREIO PÚBLICO (visitante sem login, banco ligado) ----------
+     A página inicial e a de rastreio consultam a função rastreio_publico do banco.
+     O resultado fica guardado aqui: depois disso buscar(codigo) já encontra a carga. */
+  const PUBLICOS = new Map();
+  function cargaPublica(j) {
+    if (!j) return null;
+    if (j.tipo === "coleta" && j.coleta) {
+      const c = j.coleta;
+      return coletaParaRastreio({
+        protocolo: c.protocolo,
+        tipo: c.tipo,
+        criada: Date.parse(c.criado_em),
+        origem: c.origem,
+        doca: c.doca || "—",
+        veiculo: c.veiculo || "A definir",
+        motorista: "Motorista designado",
+        vol: c.volumes_texto || "—",
+        kg: Number(c.peso_kg),
+        status: c.status,
+        referencia: c.referencia || null,
+        destinatario: c.destinatario || null,
+        cidadeDestino: c.cidade_destino || null,
+        ufDestino: c.uf_destino || null,
+        notas: c.notas || null,
+        andamentos: j.andamentos || [],
+      });
+    }
+    if (j.tipo !== "remessa" || !j.remessa) return null;
+    const r = j.remessa;
+    // entregue: o comprovante vem do banco já protegido (nome abreviado, sem documento,
+    // local aproximado). Logado no portal, o cliente vê o nome completo.
+    const m = remessaDoBanco(r, { andamentos: j.andamentos || [], eventos: j.eventos || [], comprovante: j.comprovante || null, empresa: "" });
+    m.dest = `Destinatário em ${r.cidade_destino} (${r.uf_destino})`; // o nome não é público
+    m.pedido = "—";
+    if (m.pod) {
+      m.pod.doc = "Verificado na entrega (protegido pela LGPD)";
+      m.pod.raio = 100; // coordenadas aproximadas (≈ 100 m)
+    }
+    // ocorrência vigente: entra na lista para o efetivo() aplicar a situação certa
+    const oc = j.ocorrencia;
+    if (oc && !OC_PUBLICAS.some((x) => x.cte === oc.cte))
+      OC_PUBLICAS.push(
+        normalizar({
+          protocolo: oc.protocolo || "em tratamento",
+          cte: oc.cte,
+          codigo: oc.codigo,
+          cidade: oc.cidade || r.cidade_destino,
+          uf: oc.uf || r.uf_destino,
+          tipo: oc.tipo,
+          descricao: "",
+          contato: "",
+          fotos: 0,
+          volumes: null,
+          estado: oc.estado,
+          historico: oc.historico || [],
+          criada: Date.parse(oc.criado_em) || Date.now(),
+        }),
+      );
+    return m;
+  }
+  // Promise com a carga. Logado (ou sem banco): a busca local de sempre.
+  // Sem login com o banco ligado: consulta o banco; se o banco não responder, usa a demonstração.
+  async function buscarNoBanco(texto) {
+    const DB = window.VelozDB;
+    if (MODO_BANCO || !DB || !DB.configurado) return buscar(texto);
+    const chave = String(texto || "").toUpperCase().replace(/s+/g, "");
+    if (PUBLICOS.has(chave)) return PUBLICOS.get(chave);
+    try {
+      const m = cargaPublica(await DB.rastreioPublico(chave));
+      if (m) {
+        PUBLICOS.set(chave, m);
+        PUBLICOS.set(codigo(m).toUpperCase(), m);
+      }
+      return m;
+    } catch (e) {
+      // banco fora do ar: avisa "indisponível" (nunca mostra a demonstração como se fosse a carga real)
+      console.warn("[VelozDB] rastreio pelo banco indisponível:", e.message || e);
+      const falha = new Error("Rastreio indisponível no momento");
+      falha.indisponivel = true;
+      throw falha;
+    }
+  }
+
   window.VelozManifestos = Object.freeze({
-    lista: LISTA, // cargas em movimento (monitoramento / telemetria)
+    lista: MODO_BANCO ? TODOS.filter((m) => m.status !== "entregue") : LISTA, // cargas em movimento
     cargas: TODOS, // tudo: a tela de Manifestos mostra esta
     todos: TODOS,
     totais: totais(TODOS.map(efetivo)),
@@ -708,8 +1300,30 @@
     coletasSolicitadas,
     registrarPedido,
     novoCodigoColeta,
+    // modo banco: dados vêm do Supabase; conta = perfil e empresa do usuário logado
+    modoBanco: MODO_BANCO,
+    ETAPAS, // andamento das cargas (pedido VLZ e devolução COL)
+    // frota e motoristas cadastrados pelo admin (só a equipe recebe; cliente: listas vazias)
+    veiculosCadastrados: MODO_BANCO ? BANCO.veiculos || [] : [],
+    motoristasCadastrados: MODO_BANCO ? BANCO.motoristas || [] : [],
+    // equipe VelozLog (lança o andamento). Quem decide de verdade é o banco (private.eh_equipe)
+    ehEquipe: !!(MODO_BANCO && BANCO.perfil && BANCO.perfil.papel && BANCO.perfil.papel !== "cliente"),
+    lancarAndamento: (codigo, etapa, extra) =>
+      MODO_BANCO && window.VelozDB && window.VelozDB.configurado
+        ? window.VelozDB.lancarAndamento(codigo, etapa, extra)
+        : Promise.reject(new Error("Lançar andamento precisa do banco conectado")),
+    // pedidos VLZ criados pela tela "Solicitar Coleta" (aparecem no histórico de coletas)
+    pedidosDeColeta: () => (MODO_BANCO ? TODOS.filter((m) => m.canal === "coleta") : []),
+    buscarNoBanco, // Promise: rastreio público pelo banco (sem login)
+    conta: MODO_BANCO ? { perfil: BANCO.perfil, empresa: BANCO.empresa } : null,
+    // agenda coleta no banco (Promise com o protocolo) · fora do modo banco: null
+    solicitarColeta: (p) => (MODO_BANCO && window.VelozDB && window.VelozDB.configurado ? window.VelozDB.solicitarColeta(p) : null),
     coletas,
-    frota: FROTA_MAPA,
+    // modo banco: posições reais do rastreador; demonstração: frota de exemplo
+    frota: FROTA_BANCO || FROTA_MAPA,
+    telemetria: MODO_BANCO ? BANCO.telemetria || [] : null, // veículos + carga + posições (Telemetria)
+    regiaoDaTelemetria,
+    faturasBanco: MODO_BANCO ? { faturas: BANCO.faturas || [], itens: BANCO.faturaItens || [] } : null,
     corredores: CORREDORES,
     buscarColeta,
     CHAVE_COLETAS,

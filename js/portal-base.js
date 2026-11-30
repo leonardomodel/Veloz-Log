@@ -51,12 +51,24 @@
 
     // sair do portal
     if (e.target.closest("#pt-sair")) {
-      try {
-        sessionStorage.removeItem("velozlog:sessao");
-      } catch {
-        /* ignora */
-      }
-      location.href = "/login.html";
+      const limpar = () => {
+        try {
+          sessionStorage.removeItem("velozlog:sessao");
+          sessionStorage.removeItem("velozlog:banco"); // cópia dos dados do portal
+          // sessão do Supabase (sb-…-auth-token) que tenha sobrado no navegador
+          Object.keys(sessionStorage)
+            .filter((k) => /^sb-.*-auth-token/.test(k))
+            .forEach((k) => sessionStorage.removeItem(k));
+        } catch {
+          /* ignora */
+        }
+        location.href = "/login.html";
+      };
+      // encerra a sessão TAMBÉM no servidor (o token deixa de valer na hora), com limite de espera
+      const DBs = window.VelozDB;
+      if (DBs && DBs.configurado && DBs.sair)
+        Promise.race([DBs.sair().catch(() => {}), new Promise((ok) => setTimeout(ok, 2500))]).then(limpar);
+      else limpar();
       return;
     }
 
@@ -352,6 +364,32 @@
   document.addEventListener("layout:pronto", desenharNotificacoes);
   document.addEventListener("vl:ocorrencias", desenharNotificacoes);
   if (document.getElementById("pt-sino")) setTimeout(desenharNotificacoes, 0);
+
+  /* ---------- usuário logado pelo banco (Supabase): nome, papel e empresa ---------- */
+  const PAPEIS = { cliente: "Cliente B2B", admin: "Administrador", equipe: "Equipe VelozLog", atendente: "Atendente VelozLog", operador: "Operador" };
+  function mostrarConta() {
+    const conta = window.VelozManifestos && window.VelozManifestos.conta;
+    if (!conta || !conta.perfil) return; // demonstração: mantém os dados de exemplo
+    const { perfil, empresa } = conta;
+    // menu "Administração": só para o admin
+    document.querySelectorAll("[data-so-admin]").forEach((el) => (el.hidden = perfil.papel !== "admin"));
+    const nomeEmpresa = empresa ? empresa.nome_fantasia || empresa.razao_social : "Conta VelozLog";
+    const papel = PAPEIS[perfil.papel] || (perfil.papel ? perfil.papel[0].toUpperCase() + perfil.papel.slice(1) : "");
+    const texto = (sel, valor) => {
+      const el = document.querySelector(sel);
+      if (el && valor) el.textContent = valor;
+    };
+    // topo (todas as telas)
+    texto(".pt-conta-texto strong", nomeEmpresa);
+    texto(".pt-conta-texto small", perfil.nome);
+    // cartão da Visão Geral
+    texto(".pt-perfil-nome h1", perfil.nome);
+    texto(".pt-perfil-nome .pt-tag-laranja", papel);
+    texto(".pt-perfil-linha > span:first-child", empresa ? empresa.razao_social : nomeEmpresa);
+    texto(".pt-perfil-linha .pt-mono", empresa && empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : "");
+  }
+  document.addEventListener("layout:pronto", mostrarConta); // o topo chega pelo partial
+  setTimeout(mostrarConta, 0);
 
   window.VelozPortal = { avisar, esc };
 })();
