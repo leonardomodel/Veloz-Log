@@ -91,7 +91,7 @@
       banco.from("eventos_remessa").select("remessa_id, titulo, local, texto, tipo, ocorrido_em").order("ocorrido_em", { ascending: false }),
       banco.from("comprovantes_entrega").select("remessa_id, recebedor_nome, recebido_em, latitude, longitude"),
       perfil.empresa_id
-        ? banco.from("empresas").select("id, razao_social, nome_fantasia, cnpj, telefone").eq("id", perfil.empresa_id).maybeSingle()
+        ? banco.from("empresas").select("*").eq("id", perfil.empresa_id).maybeSingle()
         : Promise.resolve({ data: null }),
       banco.from("ocorrencias").select("*").order("criado_em", { ascending: false }), // existe depois da Etapa 9
       // andamento lançado pela equipe (Etapa 10): vira a linha do tempo do rastreio

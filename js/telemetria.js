@@ -218,9 +218,94 @@
     },
   ];
 
+  /* ---------- MODO BANCO: só dados REAIS ----------
+     Frota cadastrada (Administração), carga ligada em "Veículo selecionado" e as leituras do
+     rastreador (posicoes_veiculo). O que depende de equipamento ainda não integrado (sensores de
+     baú, tacógrafo/jornada, freio) aparece como "aguardando integração" — nunca valor inventado. */
+  const TELEM = window.VelozManifestos && window.VelozManifestos.telemetria;
+  const MODO_REAL = Array.isArray(TELEM);
+  const CD_CAMPINAS = [-22.9056, -47.0608];
+  const LIMITE_POR_TIPO = { "Utilitário": 90, VUC: 80, Toco: 80, Truck: 80, Bitruck: 80, Carreta: 80, "Carreta LS": 80, Bitrem: 80, Rodotrem: 80 };
+  const hmDe = (iso) => {
+    const d = new Date(iso);
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  function veiculoReal(t) {
+    const VM = window.VelozManifestos;
+    const p = (t.posicoes || [])[0] || null;
+    const limite = LIMITE_POR_TIPO[t.tipo] || 80;
+    const vel = p ? Math.round(Number(p.vel) || 0) : 0;
+    const min = p ? Math.max(0, Math.round((Date.now() - Date.parse(p.em)) / 60000)) : null;
+    const carga = t.carga || null;
+    const m = carga && VM ? VM.buscar(carga.codigo) : null;
+    const antigas = (t.posicoes || []).slice().reverse(); // da mais antiga para a mais recente
+    const serie = (lista) => (lista.length >= 2 ? lista : lista.length === 1 ? [lista[0], lista[0]] : [0, 0]);
+    return {
+      real: true,
+      id: t.id || null,
+      semSinal: !p,
+      minutos: min,
+      regiao: VM.regiaoDaTelemetria(t),
+      placa: t.placa,
+      modelo: t.modelo || t.tipo,
+      ano: t.ano || "—",
+      situacao: !p || min > 30 ? "hub" : vel > limite ? "alerta" : vel > 0 ? "rota" : "hub",
+      motorista: t.motorista ? t.motorista.nome : "Sem motorista vinculado",
+      cat: t.motorista ? t.motorista.cnh || "—" : "—",
+      telefone: t.motorista ? t.motorista.telefone : null,
+      cte: carga ? String(carga.cte) : "",
+      serie: carga ? String(carga.serie || "1").replace(/\D/g, "") || "1" : "—",
+      carga: carga ? `${carga.modalidade} • ${carga.codigo}` : "Sem carga vinculada",
+      de: carga ? carga.origem : "CD Campinas (Hub SP-01)",
+      para: carga ? carga.destino : "Sem carga vinculada",
+      via: carga && carga.local ? carga.local : p ? `Última leitura ${hmDe(p.em)}` : "Sem leitura do rastreador",
+      vel,
+      limite,
+      rpm: p && p.rpm ? Number(p.rpm) : 0,
+      freio: null,
+      odometro: p && p.odometro ? Number(p.odometro) : 0,
+      proximo: carga ? carga.destino : "—",
+      previsao: m ? m.eta : "—",
+      jornada: null,
+      parada: null,
+      posto: null,
+      fadiga: 0,
+      pos: p ? [Number(p.lat), Number(p.lng)] : CD_CAMPINAS,
+      passagens: (t.posicoes || []).filter((x) => x.evento).slice(0, 4).map((x) => ({ nome: x.evento, status: hmDe(x.em) })),
+      perfil: {
+        trecho: carga ? `${carga.origem} até ${carga.destino}` : "Sem carga vinculada",
+        marcos: antigas.length ? [`Leituras de ${hmDe(antigas[0].em)}`] : [],
+        atual: p ? `Última leitura há ${min} min` : "Sem leitura",
+        vel: serie(antigas.map((x) => Math.round(Number(x.vel) || 0))),
+        rpm: serie(antigas.map((x) => (Number(x.rpm) || 0) / 100)),
+      },
+    };
+  }
+  if (MODO_REAL) {
+    FROTA.length = 0;
+    TELEM.forEach((t) => FROTA.push(veiculoReal(t)));
+    if (!FROTA.length) {
+      // nenhum veículo: avisa e não monta painel/mapa (nada de frota de exemplo)
+      const vazio = document.getElementById("tl-linhas");
+      if (vazio)
+        vazio.innerHTML = `<tr><td colspan="7" class="tl-vazio">${
+          window.VelozManifestos.ehEquipe
+            ? "Nenhum veículo ativo cadastrado. Cadastre a frota em Administração → Frota."
+            : "Nenhuma carga sua está em um veículo rastreado neste momento."
+        }</td></tr>`;
+      const k = document.getElementById("tl-kpi-veiculos");
+      if (k) k.textContent = "0";
+      const painel = document.getElementById("tl-veiculo");
+      if (painel) painel.hidden = true;
+      const exib = document.getElementById("tl-exibindo");
+      if (exib) exib.textContent = "Nenhum veículo para exibir";
+      return;
+    }
+  }
+
   // última posição GPS: a mesma do mapa da Visão Geral (/js/manifestos.js)
   const FROTA_GPS = window.VelozManifestos && window.VelozManifestos.frota;
-  if (FROTA_GPS)
+  if (FROTA_GPS && !MODO_REAL)
     FROTA.forEach((v) => {
       const f = FROTA_GPS.find((x) => x.placa === v.placa);
       if (f) v.pos = f.pos;
@@ -266,7 +351,7 @@
   }
 
   /* ---------------- estado ---------------- */
-  let regiao = "sul";
+  let regiao = MODO_REAL ? FROTA[0].regiao : "sul";
   let atual = FROTA[0];
   let leitura = { vel: atual.vel, rpm: atual.rpm }; // valores "ao vivo" do veículo aberto
   const veiculosDaRegiao = () => FROTA.filter((v) => v.regiao === regiao);
@@ -294,7 +379,7 @@
     escrever("condutor", `${v.motorista} (Cat. ${v.cat})`);
     escrever("carga", v.carga);
     escrever("limite", v.limite);
-    escrever("freio", v.freio.toFixed(1));
+    escrever("freio", v.freio == null ? "—" : v.freio.toFixed(1));
     escrever("odometro", milhar(v.odometro));
 
     const cte = $('[data-tl="cte"]');
@@ -303,14 +388,20 @@
     cte.href = link || "#";
     cte.title = link ? "Abrir o rastreio desta carga" : "";
 
-    $('[data-tl="fadiga-texto"]').innerHTML =
-      `Tempo ininterrupto ao volante: <b>${esc(v.jornada)}</b>. Parada técnica mandatória programada em <b class="tl-laranja">${esc(v.parada)}</b> no ${esc(v.posto)}.`;
+    $('[data-tl="fadiga-texto"]').innerHTML = v.real
+      ? v.semSinal
+        ? "Veículo <b>sem leitura do rastreador</b>. A jornada do motorista aparece quando o tacógrafo/rastreador estiver integrado."
+        : `Última leitura do rastreador <b>há ${esc(v.minutos)} min</b>. Jornada do motorista: <b>aguardando integração do tacógrafo</b>.`
+      : `Tempo ininterrupto ao volante: <b>${esc(v.jornada)}</b>. Parada técnica mandatória programada em <b class="tl-laranja">${esc(v.parada)}</b> no ${esc(v.posto)}.`;
     campo("fadiga-barra").forEach((el) => (el.style.width = `${v.fadiga}%`));
     campo("fadiga-barra").forEach((el) => el.classList.toggle("tl-atencao", v.fadiga >= 75));
-    escrever("fadiga-selo", v.fadiga >= 75 ? "Atenção" : "Conforme");
+    escrever("fadiga-selo", v.real ? (v.semSinal ? "Sem sinal" : "Online") : v.fadiga >= 75 ? "Atenção" : "Conforme");
     campo("fadiga-selo").forEach((el) => el.classList.toggle("tl-selo-laranja", v.fadiga >= 75));
 
-    $("#tl-sensores").innerHTML = SENSORES_PADRAO.map(
+    $("#tl-sensores").innerHTML = (v.real
+      ? [{ nome: "Sensores de baú e cabine", valor: "Aguardando integração", icone: "escudo" }]
+      : SENSORES_PADRAO
+    ).map(
       (s) => `<li>
         ${svg(s.icone)}
         <span>${esc(s.nome)}</span>
@@ -318,9 +409,9 @@
       </li>`,
     ).join("");
 
-    $("#tl-passagens").innerHTML = v.passagens
-      .map((p) => `<li><span>${esc(p.nome)}</span><small>${esc(p.status)}</small></li>`)
-      .join("");
+    $("#tl-passagens").innerHTML = v.passagens.length
+      ? v.passagens.map((p) => `<li><span>${esc(p.nome)}</span><small>${esc(p.status)}</small></li>`).join("")
+      : `<li><span>${v.real ? "Nenhum evento do rastreador" : "—"}</span><small></small></li>`;
 
     leitura = { vel: v.vel, rpm: v.rpm };
     mostrarLeitura();
@@ -406,7 +497,7 @@
           <td class="tl-rota"><strong>${esc(v.de)} → ${esc(v.para)}</strong><small>${esc(v.via)}</small></td>
           <td class="tl-motorista">${esc(v.motorista)}</td>
           <td><span class="tl-vel-media tl-mono" data-vel-media>${v.vel}<br>km/h</span></td>
-          <td><span class="tl-travada">${svg("cadeadoP")} Travada</span></td>
+          <td>${v.real ? `<span class="tl-travada">${v.semSinal ? "Sem sinal" : `Há ${v.minutos} min`}</span>` : `<span class="tl-travada">${svg("cadeadoP")} Travada</span>`}</td>
           <td class="tl-proximo"><strong>${esc(v.proximo)}</strong><small>Previsão: ${esc(v.previsao)}</small></td>
           <td class="tl-acoes">
             <button type="button" class="tl-ver" data-ver="${esc(v.placa)}" aria-pressed="${sel}">Ver Telemetria</button>
@@ -416,8 +507,11 @@
       })
       .join("");
 
-    $("#tl-exibindo").textContent =
-      `Exibindo ${lista.length} de ${FROTA.length} carretas (${REGIOES[regiao].nome}) com CT-e ativo da ${NOME_EMPRESA}`;
+    if (!lista.length)
+      linhas.innerHTML = '<tr><td colspan="7" class="tl-vazio">Nenhum veículo nesta região agora.</td></tr>';
+    $("#tl-exibindo").textContent = MODO_REAL
+      ? `Exibindo ${lista.length} de ${FROTA.length} veículos (${REGIOES[regiao].nome})${window.VelozManifestos.ehEquipe ? "" : ` com carga da ${NOME_EMPRESA}`}`
+      : `Exibindo ${lista.length} de ${FROTA.length} carretas (${REGIOES[regiao].nome}) com CT-e ativo da ${NOME_EMPRESA}`;
   }
 
   linhas.addEventListener("click", (e) => {
@@ -493,7 +587,8 @@
 
   function enquadrar(animar = true) {
     if (!mapa) return;
-    const lista = veiculosDaRegiao();
+    const lista = veiculosDaRegiao().filter((v) => !v.semSinal);
+    if (!lista.length) return; // nada para enquadrar
     const limites = L.latLngBounds(lista.map((v) => v.pos));
     // espaço para os controles por cima do mapa (abas em cima, corredor embaixo)
     mapa.fitBounds(limites, {
@@ -507,7 +602,7 @@
   function montarMarcadores() {
     if (!mapa) return;
     marcadores.forEach(({ marcador }) => marcador.remove());
-    marcadores = veiculosDaRegiao().map((v) => {
+    marcadores = veiculosDaRegiao().filter((v) => !v.semSinal).map((v) => {
       const marcador = L.marker(v.pos, {
         icon: iconeVeiculo(v),
         title: `${v.placa} — ver telemetria`,
@@ -558,7 +653,7 @@
     $("#tl-corredor-texto").textContent = r.texto;
     $("#tl-pedagios").textContent = r.pedagios;
 
-    atual = veiculosDaRegiao()[0];
+    atual = veiculosDaRegiao()[0] || atual; // região vazia: mantém o veículo aberto
     montarTabela();
     preencherVeiculo(atual);
     montarMarcadores();
@@ -621,7 +716,40 @@
   const dataCurta = (d) => `${doisDig(d.getDate())}/${doisDig(d.getMonth() + 1)}`;
   const dataHoraCurta = (d) => `${dataCurta(d)} ${doisDig(d.getHours())}:${doisDig(d.getMinutes())}`;
 
+  function historicoReal(v) {
+    const VM = window.VelozManifestos;
+    const viagens = (VM.todos || [])
+      .filter((m) => v.id && m.veiculoId === v.id)
+      .map((m) => ({
+        data: new Date(m.criadoEm || Date.now()),
+        cte: String(m.cte).padStart(8, "0"),
+        de: VM.origem(m).nome,
+        para: `${m.cidade} (${m.uf})`,
+        km: null,
+        situacao: m.status === "entregue" ? "Entregue" : m.rotulo || "Em andamento",
+      }))
+      .sort((a, b) => b.data - a.data);
+    const leituras = (TELEM.find((t) => t.placa === v.placa) || {}).posicoes || [];
+    const eventos = leituras
+      .filter((p) => p.evento || Number(p.vel) > v.limite)
+      .map((p) => ({
+        titulo: p.evento || "Acima do limite de velocidade",
+        texto: `${Math.round(Number(p.vel) || 0)} km/h • limite ${v.limite} km/h`,
+        data: hmDe(p.em),
+        tipo: p.evento ? "info" : "alerta",
+      }));
+    const dentro = leituras.filter((p) => Number(p.vel) <= v.limite).length;
+    return {
+      viagens,
+      manutencao: [{ titulo: "Manutenção preventiva", texto: "Ainda não registrada no sistema (integração futura com a oficina)", data: "—", tipo: "info" }],
+      eventos: eventos.length ? eventos : [{ titulo: "Sem eventos", texto: "Nenhum evento nas últimas leituras do rastreador", data: "—", tipo: "info" }],
+      kmMes: null,
+      conformidade: leituras.length ? ((dentro / leituras.length) * 100).toFixed(1).replace(".", ",") : "—",
+    };
+  }
+
   function historicoDoVeiculo(v) {
+    if (v.real) return historicoReal(v);
     // número fixo por placa: escolhe rotas, km e eventos sempre iguais para o mesmo veículo
     let semente = [...v.placa].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7);
     const sorteio = (n) => {
@@ -690,9 +818,9 @@
 
     $("#tl-hist-resumo").innerHTML = [
       ["Odômetro", `${milhar(v.odometro)} km`],
-      ["Rodados no mês", `${milhar(h.kmMes)} km`],
-      ["Viagens no mês", String(h.viagens.length + 6)],
-      ["Conformidade de velocidade", `${h.conformidade}%`],
+      ["Rodados no mês", h.kmMes == null ? "—" : `${milhar(h.kmMes)} km`],
+      ["Viagens no mês", String(v.real ? h.viagens.length : h.viagens.length + 6)],
+      ["Conformidade de velocidade", h.conformidade === "—" ? "—" : `${h.conformidade}%`],
     ]
       .map(([rotulo, valor]) => `<li><small>${esc(rotulo)}</small><strong>${esc(valor)}</strong></li>`)
       .join("");
@@ -773,6 +901,11 @@
   $("#tl-trava-cancelar").addEventListener("click", fecharConfirmacao);
   $("#tl-trava-enviar").addEventListener("click", () => {
     fecharConfirmacao();
+    if (MODO_REAL && atual.cte) {
+      // registro real: abre "Registrar ocorrência" em Manifestos já com a carga deste veículo
+      location.href = `/portal-manifestos.html?ocorrencia=${encodeURIComponent(atual.cte)}`;
+      return;
+    }
     avisar("Ocorrência reportada", `A Torre de Controle recebeu seu aviso sobre ${atual.placa} e retorna em até 10 minutos.`);
   });
 
@@ -801,9 +934,9 @@
   /* ---------------- "ao vivo" ---------------- */
   const entre = (n, min, max) => Math.max(min, Math.min(max, n));
 
-  // leitura simulada do veículo aberto: varia pouco em torno da média dele
+  // leitura simulada do veículo aberto (SÓ na demonstração): varia pouco em torno da média dele
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || MODO_REAL) return;
     const v = atual;
     const vel = entre(leitura.vel + Math.round(Math.random() * 4 - 2), v.vel - 4, Math.min(v.vel + 3, v.limite + 2));
     const rpm = entre(leitura.rpm + Math.round((Math.random() * 60 - 30) / 10) * 10, v.rpm - 90, v.rpm + 90);
@@ -813,10 +946,41 @@
   }, INTERVALO_AO_VIVO);
 
   // contagem da tabela: a cada 10 s as velocidades médias são "recebidas" de novo
-  let restante = INTERVALO_TABELA;
+  let restante = MODO_REAL ? 60 : INTERVALO_TABELA;
   const contagem = $("#tl-contagem");
+  // banco: a cada 60 s busca as últimas leituras do rastreador e atualiza tabela, mapa e painel
+  async function atualizarDoBanco() {
+    const DB = window.VelozDB;
+    if (!DB || !DB.configurado) return;
+    try {
+      const { data, error } = await DB.banco.rpc("telemetria_frota");
+      if (error || !Array.isArray(data)) return;
+      data.forEach((t) => {
+        const novo = veiculoReal(t);
+        const i = FROTA.findIndex((v) => v.placa === novo.placa);
+        if (i >= 0) {
+          novo.regiao = FROTA[i].regiao; // não troca de aba no meio do uso
+          Object.assign(FROTA[i], novo);
+        }
+      });
+      montarTabela();
+      preencherVeiculo(atual);
+      montarMarcadores();
+    } catch {
+      /* sem conexão: tenta no próximo ciclo */
+    }
+  }
   setInterval(() => {
     if (document.hidden) return;
+    if (MODO_REAL) {
+      restante -= 1;
+      if (restante <= 0) {
+        restante = 60;
+        atualizarDoBanco();
+      }
+      contagem.textContent = `${String(restante).padStart(2, "0")}s`;
+      return;
+    }
     restante -= 1;
     if (restante <= 0) {
       restante = INTERVALO_TABELA;

@@ -59,7 +59,40 @@
   // pedidos recém-gerados pela simulação (doPortal) ainda não foram faturados
   const manifestos = ((window.VelozManifestos && window.VelozManifestos.todos) || []).filter((m) => !m.doPortal);
 
+  // MODO BANCO: as faturas vêm do banco (geradas pelo admin a partir das entregas com frete).
+  // Mesmo formato da tela: número, período (mês/quinzena), valor, IRRF, vencimento e os CT-es.
+  const DB_FAT = window.VelozManifestos && window.VelozManifestos.faturasBanco;
+  if (DB_FAT) {
+    const porRemessa = new Map(((window.VelozManifestos && window.VelozManifestos.todos) || []).map((m) => [m.id, m]));
+    const ddmmDe = (iso) => {
+      const [, m, d] = String(iso).slice(0, 10).split("-");
+      return `${d}/${m}`;
+    };
+    FATURAS.length = 0;
+    DB_FAT.faturas.forEach((f) => {
+      const ini = new Date(`${String(f.periodo_inicio).slice(0, 10)}T12:00:00`);
+      const itens = DB_FAT.itens.filter((i) => i.fatura_id === f.id);
+      FATURAS.push({
+        id: f.id,
+        num: String(f.numero),
+        boleto: f.linha_digitavel || "—",
+        mes: ini.getMonth() + 1,
+        q: ini.getDate() <= 15 ? 1 : 2,
+        ctes: itens.length,
+        valor: Number(f.valor),
+        irrf: Number(f.irrf),
+        venc: ddmmDe(f.vencimento),
+        status: f.status === "liquidada" ? "liquidado" : "aberto",
+        lista: itens.map((i) => {
+          const m = porRemessa.get(i.remessa_id);
+          return { cte: m ? m.cte : "—", nf: m ? m.nf : "—", destino: m ? `${m.cidade} (${m.uf})` : "—", frete: Number(i.valor), manifesto: m || null };
+        }),
+      });
+    });
+  }
+
   FATURAS.forEach((f, i) => {
+    if (f.lista) return; // fatura do banco: os CT-es já vieram com ela
     const base = 893700 - i * 900;
     const lista = [];
     if (i === 0)
@@ -205,12 +238,14 @@
   /* =========================================================
      FATURAS
      ========================================================= */
-  const filtro = { busca: "", ciclo: 11, status: "todos", pagina: 1 };
+  // ciclos do filtro: os meses das faturas existentes (banco) — na demonstração, os 3 fixos
+  const MESES_CICLO = DB_FAT ? [...new Set(FATURAS.map((f) => f.mes))].sort((a, b) => b - a) : [11, 10, 9];
+  const filtro = { busca: "", ciclo: MESES_CICLO[0] || "todos", status: "todos", pagina: 1 };
 
   // ciclo de um mês = faturas do período daquele mês e do anterior (a cobrança vence no mês seguinte)
   const selectMes = $("#fa-mes");
   selectMes.innerHTML =
-    [11, 10, 9].map((m) => `<option value="${m}">${MESES_LONGOS[m - 1]} / ${ANO}</option>`).join("") +
+    MESES_CICLO.map((m) => `<option value="${m}">${MESES_LONGOS[m - 1]} / ${ANO}</option>`).join("") +
     '<option value="todos">Todos os ciclos</option>';
 
   function situacao(f) {
@@ -381,6 +416,7 @@
 
   /* ---------- botões do cabeçalho ---------- */
   const linhaDigitavel = (f) => {
+    if (f.id) return f.boleto; // fatura do banco: linha gerada/recebida no faturamento
     const valor = String(Math.round(f.valor * 100)).padStart(10, "0");
     const fator = String(9000 + Number(f.num)).slice(0, 4);
     return `${f.boleto} ${f.num.padStart(5, "0")}.94022${f.q} 6104${f.mes}.7300${f.q} 9 ${fator}${valor}`;
@@ -522,6 +558,12 @@
 
   function mostrarEdi() {
     const f = fatura(selectEdi.value);
+    if (!f) {
+      $("#fa-edi-arquivo").textContent = "—";
+      $("#fa-edi-conciliados").textContent = "0 de 0";
+      $("#fa-edi-linhas").innerHTML = '<tr><td colspan="7" class="fa-centro">Nenhuma fatura emitida ainda. As faturas aparecem aqui depois da primeira quinzena com entregas.</td></tr>';
+      return;
+    }
     const dados = window.VelozManifestos;
     const lista = ediTodos ? f.lista : f.lista.slice(0, EDI_AMOSTRA);
     $("#fa-edi-arquivo").textContent = `DOCCOB_VLZ_${f.num}.txt`;

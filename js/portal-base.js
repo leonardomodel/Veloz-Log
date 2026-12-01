@@ -387,9 +387,139 @@
     texto(".pt-perfil-nome .pt-tag-laranja", papel);
     texto(".pt-perfil-linha > span:first-child", empresa ? empresa.razao_social : nomeEmpresa);
     texto(".pt-perfil-linha .pt-mono", empresa && empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : "");
+    // contrato do cliente (Administração → Clientes): SLA e tabela de frete; sem cadastro, some
+    const sla = document.querySelector(".pt-perfil-nome .pt-tag-lavanda");
+    if (sla) {
+      sla.hidden = !(empresa && empresa.sla_contratado);
+      if (!sla.hidden) sla.innerHTML = `<i></i> SLA Contratado: ${esc(String(empresa.sla_contratado).replace(".", ","))}%`;
+    }
+    const tabela = document.querySelector(".pt-perfil-tabela");
+    if (tabela) {
+      tabela.hidden = !(empresa && empresa.tabela_frete);
+      if (!tabela.hidden) tabela.textContent = `Tabela Negociada: ${empresa.tabela_frete}`;
+    }
   }
   document.addEventListener("layout:pronto", mostrarConta); // o topo chega pelo partial
   setTimeout(mostrarConta, 0);
+
+  /* ---------- ALTERAR MINHA SENHA (todas as telas do portal) ----------
+     Confere a senha atual antes (uma sessão esquecida aberta não troca a senha de ninguém).
+     Regras: 8+ caracteres, com letra maiúscula, minúscula e número. */
+  function janelaSenha() {
+    let j = document.getElementById("pt-senha-janela");
+    if (j) return j;
+    j = document.createElement("dialog");
+    j.id = "pt-senha-janela";
+    j.className = "pt-senha-janela";
+    j.setAttribute("aria-labelledby", "pt-senha-titulo");
+    j.innerHTML = `
+      <form method="dialog" class="pt-senha-form" novalidate>
+        <h2 id="pt-senha-titulo">Alterar minha senha</h2>
+        <p>Use pelo menos 8 caracteres, com letra maiúscula, minúscula e número.</p>
+        <label>Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
+        <label>Nova senha<input type="password" name="nova" autocomplete="new-password" required></label>
+        <label>Repita a nova senha<input type="password" name="repita" autocomplete="new-password" required></label>
+        <p class="pt-senha-erro" role="alert" hidden></p>
+        <div class="pt-senha-botoes">
+          <button type="button" class="pt-senha-cancelar" data-senha-fechar>Cancelar</button>
+          <button type="submit" class="pt-senha-salvar">Salvar nova senha</button>
+        </div>
+      </form>`;
+    document.body.appendChild(j);
+    const form = j.querySelector("form");
+    const erro = j.querySelector(".pt-senha-erro");
+    const mostrarErro = (t) => {
+      erro.textContent = t;
+      erro.hidden = !t;
+    };
+    j.addEventListener("click", (e) => {
+      if (e.target === j || e.target.closest("[data-senha-fechar]")) j.close();
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const { atual, nova, repita } = form.elements;
+      if (!atual.value) return mostrarErro("Informe a senha atual.");
+      if (nova.value.length < 8 || !/[a-z]/.test(nova.value) || !/[A-Z]/.test(nova.value) || !/\d/.test(nova.value))
+        return mostrarErro("A nova senha precisa de 8+ caracteres, com maiúscula, minúscula e número.");
+      if (nova.value !== repita.value) return mostrarErro("A repetição não confere com a nova senha.");
+      if (nova.value === atual.value) return mostrarErro("A nova senha precisa ser diferente da atual.");
+      const DB = window.VelozDB;
+      if (!DB || !DB.configurado || !DB.alterarSenha) return mostrarErro("Sem conexão com o servidor. Tente de novo em instantes.");
+      const botao = form.querySelector(".pt-senha-salvar");
+      botao.disabled = true;
+      mostrarErro("");
+      try {
+        await DB.alterarSenha(atual.value, nova.value);
+        form.reset();
+        j.close();
+        avisar("Senha alterada", "Use a nova senha no próximo acesso.");
+      } catch (falha) {
+        mostrarErro(falha && falha.code === "senha_atual" ? "A senha atual não confere." : DB.mensagem(falha));
+      } finally {
+        botao.disabled = false;
+      }
+    });
+    return j;
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#pt-minha-senha")) return;
+    abrirMenuConta(false);
+    const j = janelaSenha();
+    j.querySelector(".pt-senha-erro").hidden = true;
+    if (typeof j.showModal === "function") j.showModal();
+    else j.setAttribute("open", "");
+    j.querySelector('input[name="atual"]').focus();
+  });
+
+  /* ---------- SAÍDA POR INATIVIDADE ----------
+     30 min sem usar o portal (em qualquer aba) → sai sozinho. Protege computador de expedição
+     compartilhado. O último uso fica na sessão do navegador (vale entre as telas do portal). */
+  const LIMITE_INATIVO = 30 * 60 * 1000;
+  const CHAVE_USO = "velozlog:ultimo-uso";
+  const marcarUso = () => {
+    try {
+      sessionStorage.setItem(CHAVE_USO, String(Date.now()));
+    } catch {
+      /* ignora */
+    }
+  };
+  const ultimoUso = () => {
+    try {
+      return Number(sessionStorage.getItem(CHAVE_USO)) || Date.now();
+    } catch {
+      return Date.now();
+    }
+  };
+  if (document.body.classList.contains("pt-corpo")) {
+    if (Date.now() - ultimoUso() > LIMITE_INATIVO) setTimeout(() => sairPorInatividade(), 0);
+    else marcarUso();
+    let marcado = 0;
+    ["click", "keydown", "scroll", "pointermove"].forEach((ev) =>
+      document.addEventListener(
+        ev,
+        () => {
+          if (Date.now() - marcado > 30000) {
+            marcado = Date.now();
+            marcarUso();
+          }
+        },
+        { passive: true },
+      ),
+    );
+    setInterval(() => {
+      if (Date.now() - ultimoUso() > LIMITE_INATIVO) sairPorInatividade();
+    }, 60000);
+  }
+  function sairPorInatividade() {
+    try {
+      sessionStorage.setItem("velozlog:motivo-saida", "inatividade");
+    } catch {
+      /* ignora */
+    }
+    const botao = document.getElementById("pt-sair");
+    if (botao) botao.click();
+    else location.href = "/login.html";
+  }
 
   window.VelozPortal = { avisar, esc };
 })();

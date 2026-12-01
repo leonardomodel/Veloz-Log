@@ -181,3 +181,244 @@
   background: #e7f7ec;
   color: #166534;
 }
+
+/* =========================================================
+   ABAS EXTRAS: Faturamento e Relatórios
+   ========================================================= */
+.ad-painel-extra[hidden],
+.ad-painel[hidden] {
+  display: none;
+}
+.ad-fat-gerar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--pt-borda);
+}
+.ad-fat-gerar h2 {
+  font-size: 16px;
+  color: var(--pt-texto);
+}
+.ad-fat-gerar p {
+  max-width: 560px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--pt-texto-suave);
+}
+.ad-fat-form,
+.ad-rel-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.ad-fat-form label,
+.ad-rel-filtros label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pt-texto-suave);
+}
+.ad-fat-form input,
+.ad-rel-filtros input,
+.ad-rel-filtros select,
+.ad-barra select {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--pt-borda);
+  border-radius: 10px;
+  background: var(--pt-lavanda);
+  font: inherit;
+  font-size: 14px;
+  color: var(--pt-texto);
+}
+.ad-fat-resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+.ad-fat-resumo div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--pt-lavanda);
+}
+.ad-fat-resumo small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--pt-texto-suave);
+}
+.ad-fat-resumo strong {
+  font-size: 18px;
+  color: var(--pt-texto);
+}
+.ad-rel-filtros {
+  padding: 20px;
+  border-bottom: 1px solid var(--pt-borda);
+}
+.ad-rel-filtros .ad-dica {
+  flex-basis: 100%;
+}
+.ad-rel-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  padding: 20px;
+}
+.ad-rel-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--pt-borda);
+  border-radius: 12px;
+  background: #fff;
+}
+.ad-rel-cartao h3 {
+  font-size: 15px;
+  color: var(--pt-texto);
+}
+.ad-rel-cartao p {
+  flex: 1;
+  font-size: 13px;
+  color: var(--pt-texto-suave);
+}
+.ad-rel-botoes {
+  display: flex;
+  gap: 8px;
+}
+.ad-rel-botoes .gs-acao {
+  flex: 1;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .ad-fat-resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   DOCUMENTO DO RELATÓRIO EM PDF (A4) — rel-
+   A biblioteca ajusta a largura à área útil da folha (retrato 190 mm / paisagem 277 mm)
+   ========================================================= */
+.rel-doc {
+  width: 100%;
+  padding: 0;
+  background: #fff;
+  font-family: "Plus Jakarta Sans", Arial, sans-serif;
+  color: #0f172a;
+  font-size: 10px;
+}
+.rel-topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 3px solid #f26a1b;
+}
+.rel-logo {
+  width: 120px;
+  height: auto;
+}
+.rel-titulo {
+  flex: 1;
+}
+.rel-titulo h1 {
+  font-size: 17px;
+  font-weight: 800;
+  color: #0e2a5c;
+}
+.rel-titulo p {
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: #475569;
+}
+.rel-emissao {
+  display: grid;
+  text-align: right;
+  font-size: 9px;
+  color: #64748b;
+}
+.rel-emissao strong {
+  font-size: 10px;
+  color: #0f172a;
+}
+.rel-resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.rel-resumo div {
+  padding: 8px 10px;
+  border-left: 3px solid #f26a1b;
+  border-radius: 4px;
+  background: #f4f7fb;
+}
+.rel-resumo small {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+.rel-resumo strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0e2a5c;
+}
+.rel-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.8px;
+}
+.rel-paisagem .rel-tabela {
+  font-size: 9.2px;
+}
+.rel-tabela th {
+  padding: 6px 6px;
+  background: #0e2a5c;
+  color: #fff;
+  font-weight: 700;
+  text-align: left;
+}
+.rel-tabela td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+.rel-tabela tbody tr:nth-child(even) td {
+  background: #f8fafc;
+}
+.rel-tabela tr {
+  page-break-inside: avoid;
+}
+.rel-tabela tfoot td {
+  border-top: 2px solid #0e2a5c;
+  background: #fff1e8;
+  font-weight: 800;
+}
+.rel-dir {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.rel-vazio {
+  padding: 18px !important;
+  text-align: center;
+  color: #64748b;
+}
+.rel-nota {
+  margin-top: 10px;
+  font-size: 8.5px;
+  color: #64748b;
+}
+
+#ad-novo[hidden] {
+  display: none;
+}

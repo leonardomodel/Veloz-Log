@@ -80,7 +80,18 @@
 
   const STATUS = (ativo) =>
     ativo ? '<span class="gs-status gs-status-entregue">Ativo</span>' : '<span class="gs-status gs-status-ocorrencia">Inativo</span>';
-  const PAPEL = { admin: "Administrador", equipe: "Equipe VelozLog", atendente: "Atendente VelozLog", cliente: "Cliente B2B" };
+  const PAPEL = { admin: "Administrador", equipe: "Equipe de operação", atendente: "Atendente VelozLog", cliente: "Cliente B2B" };
+  // o que cada papel pode fazer (aparece embaixo do campo Papel ao escolher)
+  const DESCRICAO_PAPEL = {
+    cliente:
+      "Vê só a empresa dele: cargas, rastreio, coletas, faturas e canhotos. Pode simular frete, gerar pedido, solicitar coleta e devolução, registrar ocorrência e cancelar a que abriu por engano. Não vê outras empresas nem lança andamento.",
+    atendente:
+      "Atendimento VelozLog: vê as cargas de todos os clientes, lança o andamento (NF, veículo, despacho, entrega…) e trata ocorrências. Não acessa a Administração.",
+    equipe:
+      "Operação / Torre de Controle: as mesmas permissões do atendente (todas as cargas, andamento e ocorrências), voltada a quem opera a frota. Não acessa a Administração.",
+    admin:
+      "Acesso total: tudo da equipe + Administração (usuários e permissões, clientes, frota, motoristas, faturamento, relatórios e auditoria). Dê só a quem realmente administra o sistema.",
+  };
   const ICONE_EDITAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>';
   const ICONE_CHAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M17 6l3 3M15 8l2 2" /></svg>';
   const botaoEditar = (id) => `<button type="button" class="gs-acao" data-ad-editar="${esc(id)}">${ICONE_EDITAR}Editar</button>`;
@@ -122,16 +133,18 @@
             ]),
         {
           nome: "papel",
-          rotulo: "Papel",
+          rotulo: "Papel (o que a pessoa pode fazer no portal)",
           tipo: "select",
           obrigatorio: true,
+          largo: true,
           valor: u ? u.papel : "cliente",
           opcoes: [
-            ["cliente", "Cliente B2B — acompanha as cargas da empresa dele"],
-            ["atendente", "Atendente VelozLog — atendimento e andamento das cargas"],
-            ["equipe", "Equipe VelozLog — lança o andamento das cargas"],
-            ["admin", "Administrador — tudo + esta área de cadastros"],
+            ["cliente", "Cliente B2B (usuário da empresa contratante)"],
+            ["atendente", "Atendente VelozLog (atendimento ao cliente)"],
+            ["equipe", "Equipe de operação VelozLog (Torre de Controle)"],
+            ["admin", "Administrador do sistema"],
           ],
+          dicaDe: (v) => DESCRICAO_PAPEL[v.papel] || "",
         },
         {
           nome: "empresa_id",
@@ -173,6 +186,15 @@
         { nome: "cnpj", rotulo: "CNPJ", obrigatorio: true, mascara: "cnpj", valor: c && c.cnpj, validar: (t) => cnpjValido(t) || "CNPJ inválido (confira os 14 números)." },
         { nome: "email", rotulo: "E-mail do contato", tipo: "email", valor: c && c.email },
         { nome: "telefone", rotulo: "Telefone", mascara: "telefone", valor: c && c.telefone },
+        {
+          nome: "sla_contratado",
+          rotulo: "SLA contratado (%)",
+          tipo: "number",
+          valor: c && c.sla_contratado,
+          dica: "Meta de entregas no prazo do contrato (ex.: 98,5). Aparece na Visão Geral do cliente.",
+          validar: (n) => (n >= 50 && n <= 100) || "Entre 50 e 100.",
+        },
+        { nome: "tabela_frete", rotulo: "Tabela de frete negociada", valor: c && c.tabela_frete, dica: "Código da tabela do contrato (ex.: SP-SUL-2026.B)." },
         { nome: "ativo", rotulo: "Cliente ativo", tipo: "checkbox", valor: c ? c.ativo : true },
       ],
       dados: (v) => ({
@@ -181,6 +203,8 @@
         cnpj: formatarCnpj(v.cnpj),
         email: v.email || null,
         telefone: v.telefone || null,
+        sla_contratado: v.sla_contratado ? Number(String(v.sla_contratado).replace(",", ".")) : null,
+        tabela_frete: v.tabela_frete || null,
         ativo: v.ativo,
       }),
     },
@@ -303,6 +327,13 @@
       return r.status === "fulfilled" && Array.isArray(r.value) ? r.value : [];
     };
     estado.dados = { usuarios: pegar(u, "usuarios"), clientes: pegar(c, "clientes"), frota: pegar(f, "frota"), motoristas: pegar(m, "motoristas") };
+    try {
+      estado.faturas = await DB.admin.listarTodos("faturas", "*", "periodo_inicio");
+      estado.erros.faturamento = null;
+    } catch (erro) {
+      estado.faturas = [];
+      estado.erros.faturamento = erro;
+    }
     mostrarIndicadores();
     mostrarLista();
   }
@@ -325,11 +356,21 @@
       const el = $(`[data-num="${k}"]`);
       if (el) el.textContent = ativos(estado.dados[k]).length;
     });
+    const numFat = $('[data-num="faturamento"]');
+    if (numFat) numFat.textContent = (estado.faturas || []).filter((x) => x.status === "aberta").length;
   }
 
   /* ---------- lista da aba ---------- */
   function mostrarLista() {
     const ent = ENTIDADES[estado.aba];
+    // abas extras (Faturamento e Relatórios) têm painel próprio
+    const extra = !ent;
+    $(".ad-painel").hidden = extra;
+    $("#ad-novo").hidden = extra;
+    $("#ad-faturamento").hidden = estado.aba !== "faturamento";
+    $("#ad-relatorios").hidden = estado.aba !== "relatorios";
+    if (estado.aba === "faturamento") return mostrarFaturamento();
+    if (estado.aba === "relatorios") return montarRelatorios();
     const termo = $("#ad-busca").value.trim().toLowerCase();
     const comInativos = $("#ad-inativos").checked;
     const lista = estado.dados[estado.aba].filter(
@@ -370,6 +411,184 @@
     avisar("Cadastros atualizados", "Os dados foram lidos de novo do banco.");
   });
 
+  /* ---------- FATURAMENTO ---------- */
+  const moedaBr = (n) => Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const hojeIso = () => new Date().toISOString().slice(0, 10);
+  const nomeCliente = (id) => {
+    const c = estado.dados.clientes.find((x) => x.id === id);
+    return c ? c.nome_fantasia || c.razao_social : "—";
+  };
+  function situacaoFatura(x) {
+    if (x.status !== "aberta") return x.status;
+    return x.vencimento < hojeIso() ? "vencida" : "aberta";
+  }
+  const ROTULO_FAT = { aberta: "Em aberto", vencida: "Vencida", liquidada: "Liquidada", cancelada: "Cancelada" };
+  const CLASSE_FAT = { aberta: "gs-status-transito", vencida: "gs-status-ocorrencia", liquidada: "gs-status-entregue", cancelada: "gs-status-coleta" };
+
+  // período padrão: a última quinzena já fechada
+  (function periodoPadrao() {
+    const h = new Date();
+    let de;
+    let ate;
+    if (h.getDate() > 15) {
+      de = new Date(h.getFullYear(), h.getMonth(), 1);
+      ate = new Date(h.getFullYear(), h.getMonth(), 15);
+    } else {
+      de = new Date(h.getFullYear(), h.getMonth() - 1, 16);
+      ate = new Date(h.getFullYear(), h.getMonth(), 0);
+    }
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    $("#ad-fat-de").value = iso(de);
+    $("#ad-fat-ate").value = iso(ate);
+  })();
+
+  function mostrarFaturamento() {
+    const todas = estado.faturas || [];
+    const filtro = $("#ad-fat-status").value;
+    const lista = todas.filter((x) => filtro === "todas" || situacaoFatura(x) === filtro);
+    const liquido = (l) => l.reduce((s, x) => s + Number(x.valor) - Number(x.irrf), 0);
+    const mes = hojeIso().slice(0, 7);
+    $("#ad-fat-resumo").innerHTML = [
+      ["Em aberto", liquido(todas.filter((x) => situacaoFatura(x) === "aberta"))],
+      ["Vencido", liquido(todas.filter((x) => situacaoFatura(x) === "vencida"))],
+      ["Recebido no mês", liquido(todas.filter((x) => x.status === "liquidada" && String(x.pago_em || "").slice(0, 7) === mes))],
+      ["Faturas emitidas", null, todas.filter((x) => x.status !== "cancelada").length],
+    ]
+      .map(([k, v, n]) => `<div><small>${esc(k)}</small><strong>${v == null ? esc(n) : esc(moedaBr(v))}</strong></div>`)
+      .join("");
+    $("#ad-fat-linhas").innerHTML = lista
+      .map((x) => {
+        const s = situacaoFatura(x);
+        const acoes = [
+          s === "aberta" || s === "vencida" ? `<button type="button" class="gs-acao gs-acao-tratar" data-fat-acao="liquidar" data-id="${esc(x.id)}">Dar baixa</button>` : "",
+          s === "liquidada" ? `<button type="button" class="gs-acao" data-fat-acao="reabrir" data-id="${esc(x.id)}">Reabrir</button>` : "",
+          s === "aberta" || s === "vencida" ? `<button type="button" class="gs-acao" data-fat-acao="cancelar" data-id="${esc(x.id)}">Cancelar</button>` : "",
+        ].join("");
+        return `<tr class="${s === "cancelada" ? "ad-inativa" : ""}">
+          <td><strong class="ad-mono">FAT-${esc(x.numero)}</strong><small class="ad-mono">${esc(x.linha_digitavel || "")}</small></td>
+          <td><strong>${esc(nomeCliente(x.empresa_id))}</strong></td>
+          <td><small>${esc(dataBr(x.periodo_inicio))} a ${esc(dataBr(x.periodo_fim))}</small></td>
+          <td><strong>${esc(dataBr(x.vencimento))}</strong>${x.pago_em ? `<small>Pago em ${esc(dataBr(x.pago_em))}</small>` : ""}</td>
+          <td><strong>${esc(moedaBr(Number(x.valor) - Number(x.irrf)))}</strong><small>Bruto ${esc(moedaBr(x.valor))} • IRRF ${esc(moedaBr(x.irrf))}</small></td>
+          <td><span class="gs-status ${CLASSE_FAT[s]}">${esc(ROTULO_FAT[s])}</span></td>
+          <td><div class="ad-acoes">${acoes}</div></td>
+        </tr>`;
+      })
+      .join("");
+    const vazioFat = $("#ad-fat-vazio");
+    vazioFat.hidden = lista.length > 0;
+    vazioFat.textContent = estado.erros.faturamento
+      ? `Não foi possível carregar as faturas: ${DB.mensagem(estado.erros.faturamento)} Confira se o SQL 11 foi rodado.`
+      : todas.length
+        ? "Nenhuma fatura nesta situação."
+        : "Nenhuma fatura emitida ainda. Escolha o período acima e clique em \"Gerar faturas\".";
+  }
+  $("#ad-fat-status").addEventListener("change", mostrarFaturamento);
+
+  $("#ad-fat-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const de = $("#ad-fat-de").value;
+    const ate = $("#ad-fat-ate").value;
+    if (!de || !ate || de > ate) return avisar("Período inválido", "Informe a data inicial e a final (a inicial antes da final).");
+    const botao = $("#ad-fat-gerar");
+    botao.disabled = true;
+    botao.textContent = "Gerando…";
+    try {
+      const qtd = await DB.admin.gerarFaturas(de, ate);
+      avisar(
+        qtd ? `${qtd} fatura(s) gerada(s)` : "Nada a faturar",
+        qtd ? "Uma por cliente, com as entregas do período. Elas já aparecem para os clientes em Faturas." : "Não há entregas com frete, ainda não faturadas, nesse período.",
+      );
+      await carregarTudo();
+    } catch (erro) {
+      avisar("Faturas não geradas", DB.mensagem(erro));
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "Gerar faturas";
+    }
+  });
+
+  const PERGUNTA_FAT = {
+    liquidar: "Confirmar o recebimento (baixa) desta fatura?",
+    reabrir: "Reabrir esta fatura (desfazer a baixa)?",
+    cancelar: "Cancelar esta fatura? As entregas dela voltam a ficar disponíveis para uma nova fatura.",
+  };
+  $("#ad-fat-linhas").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-fat-acao]");
+    if (!b) return;
+    if (!window.confirm(PERGUNTA_FAT[b.dataset.fatAcao])) return;
+    b.disabled = true;
+    try {
+      await DB.admin.atualizarFatura(b.dataset.id, b.dataset.fatAcao);
+      avisar("Fatura atualizada", "A situação já aparece para o cliente em Faturas.");
+      await carregarTudo();
+    } catch (erro) {
+      avisar("Não foi possível atualizar", DB.mensagem(erro));
+      b.disabled = false;
+    }
+  });
+
+  /* ---------- RELATÓRIOS (PDF A4 e Excel) ---------- */
+  let relatoriosMontados = false;
+  function montarRelatorios() {
+    const R = window.VelozRelatorios;
+    if (!R) return;
+    const sel = $("#ad-rel-cliente");
+    const atual = sel.value;
+    sel.innerHTML =
+      '<option value="">Todos os clientes</option>' +
+      estado.dados.clientes.map((c) => `<option value="${esc(c.id)}">${esc(c.nome_fantasia || c.razao_social)}</option>`).join("");
+    sel.value = atual;
+    if (relatoriosMontados) return;
+    relatoriosMontados = true;
+    const h = new Date();
+    $("#ad-rel-de").value = `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-01`;
+    $("#ad-rel-ate").value = hojeIso();
+    const ICONE_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5" /></svg>';
+    const ICONE_XLS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M3 14h18M9 4v16" /></svg>';
+    $("#ad-rel-grade").innerHTML = R.lista
+      .map(
+        (r) => `<article class="ad-rel-cartao">
+          <h3>${esc(r.titulo)}</h3>
+          <p>${esc(r.descricao)}</p>
+          <div class="ad-rel-botoes">
+            <button type="button" class="gs-acao gs-acao-tratar" data-rel="${r.id}" data-formato="pdf">${ICONE_PDF}PDF (A4)</button>
+            <button type="button" class="gs-acao" data-rel="${r.id}" data-formato="xlsx">${ICONE_XLS}Excel</button>
+          </div>
+        </article>`,
+      )
+      .join("");
+  }
+  $("#ad-rel-grade").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-rel]");
+    if (!b) return;
+    const texto = b.innerHTML;
+    b.disabled = true;
+    b.textContent = "Gerando…";
+    try {
+      const conta = window.VelozManifestos && window.VelozManifestos.conta;
+      const qtd = await window.VelozRelatorios.gerar(
+        b.dataset.rel,
+        b.dataset.formato,
+        { de: $("#ad-rel-de").value, ate: $("#ad-rel-ate").value, cliente: $("#ad-rel-cliente").value },
+        {
+          usuarios: estado.dados.usuarios,
+          clientes: estado.dados.clientes,
+          frota: estado.dados.frota,
+          motoristas: estado.dados.motoristas,
+          nomeCliente,
+          emissor: (conta && conta.perfil && conta.perfil.nome) || "Administrador",
+        },
+      );
+      avisar("Relatório gerado", `${qtd} registro(s). O arquivo foi baixado.`);
+    } catch (erro) {
+      avisar("Relatório não gerado", DB.mensagem(erro));
+    } finally {
+      b.disabled = false;
+      b.innerHTML = texto;
+    }
+  });
+
   /* ---------- janela de cadastro ---------- */
   const janela = $("#ad-janela");
   const form = $("#ad-form");
@@ -400,7 +619,7 @@
     return `<div class="gs-oc-campo${c.largo ? " gs-oc-largo" : ""}" data-campo="${c.nome}">
       <label for="${id}">${esc(c.rotulo)}${c.obrigatorio || c.obrigatorioSe ? "" : " <span>(opcional)</span>"}</label>
       ${entrada}
-      ${c.dica ? `<small class="ad-dica">${esc(c.dica)}</small>` : ""}
+      ${c.dica || c.dicaDe ? `<small class="ad-dica" data-dica-de="${c.nome}">${esc(c.dicaDe ? c.dicaDe({ [c.nome]: c.valor }) : c.dica)}</small>` : ""}
       <small class="gs-oc-erro" hidden></small>
     </div>`;
   }
@@ -419,6 +638,10 @@
   function ajustarVisiveis() {
     const v = valores();
     emEdicao.campos.forEach((c) => {
+      if (c.dicaDe) {
+        const dica = $(`[data-dica-de="${c.nome}"]`, caixaCampos);
+        if (dica) dica.textContent = c.dicaDe(v);
+      }
       if (!c.mostrarSe) return;
       const caixa = $(`[data-campo="${c.nome}"]`, caixaCampos);
       if (caixa) caixa.hidden = !c.mostrarSe(v);

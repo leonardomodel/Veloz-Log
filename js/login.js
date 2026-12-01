@@ -158,6 +158,15 @@
      Sem o banco (biblioteca não carregou, sem internet…) o login FALHA FECHADO:
      nunca abre o portal sem conferir a senha. */
   const DB = window.VelozDB || { configurado: false };
+  // saiu sozinho por inatividade: avisa uma vez
+  try {
+    if (sessionStorage.getItem("velozlog:motivo-saida") === "inatividade") {
+      sessionStorage.removeItem("velozlog:motivo-saida");
+      setTimeout(() => mostrarAviso("<strong>Sessão encerrada por inatividade.</strong> Por segurança, o portal sai sozinho depois de 30 minutos sem uso. Entre de novo."), 0);
+    }
+  } catch {
+    /* ignora */
+  }
   const PAGINA_PORTAL = "/portal.html";
 
   async function autenticar(login, chave) {
@@ -183,6 +192,8 @@
         "velozlog:sessao",
         JSON.stringify({ login, desde: Date.now(), perfil: perfil || null }),
       );
+      // novo login: o contador de inatividade começa agora (não herda o da sessão anterior)
+      sessionStorage.setItem("velozlog:ultimo-uso", String(Date.now()));
     } catch {
       /* sem sessionStorage: o portal abre mesmo assim */
     }

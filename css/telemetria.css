@@ -1988,3 +1988,11 @@
     padding: 6px 12px;
   }
 }
+
+/* sem veículo para exibir (banco): mensagem no lugar das linhas */
+.tl-vazio {
+  padding: 28px 16px !important;
+  text-align: center;
+  color: var(--pt-texto-suave);
+  font-size: 14px;
+}

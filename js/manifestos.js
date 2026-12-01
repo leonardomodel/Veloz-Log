@@ -535,6 +535,7 @@
     }
     m.canal = r.canal || null;
     m.criadoEm = r.criado_em || null;
+    m.veiculoId = r.veiculo_id || null; // caminhão ligado (telemetria / histórico do veículo)
     m.entregueEm = r.entregue_em || null; // ocorrências pós-entrega: até 7 dias
     if (comp && comp.recebedor_nome) {
       const d = new Date(comp.recebido_em);
@@ -1323,6 +1324,9 @@
     frota: FROTA_BANCO || FROTA_MAPA,
     telemetria: MODO_BANCO ? BANCO.telemetria || [] : null, // veículos + carga + posições (Telemetria)
     regiaoDaTelemetria,
+    // prazo prometido pela cotação (mesma regra do rastreio) — relatório de cumprimento de prazo
+    prazoPrometido: (r, coletadoEm) =>
+      prazoLimite(regraDaModalidade(r.modalidade), kmEntre(r.cidade_origem, r.uf_origem, r.cidade_destino, r.uf_destino), coletadoEm),
     faturasBanco: MODO_BANCO ? { faturas: BANCO.faturas || [], itens: BANCO.faturaItens || [] } : null,
     corredores: CORREDORES,
     buscarColeta,

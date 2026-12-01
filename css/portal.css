@@ -2601,3 +2601,93 @@ body.pt-corpo {
 .pt-menu a[hidden] {
   display: none;
 }
+
+/* janela "Alterar minha senha" (portal-base.js) */
+.pt-senha-janela {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+.pt-senha-janela::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+.pt-senha-form {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+}
+.pt-senha-form h2 {
+  font-size: 18px;
+  color: var(--pt-texto);
+}
+.pt-senha-form p {
+  font-size: 13px;
+  color: var(--pt-texto-suave);
+}
+.pt-senha-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pt-texto);
+}
+.pt-senha-form input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--pt-lavanda);
+  font: inherit;
+  font-size: 14px;
+}
+.pt-senha-form input:focus {
+  outline: none;
+  border-color: var(--pt-laranja);
+  background: #fff;
+}
+.pt-senha-erro {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c !important;
+  font-weight: 600;
+}
+.pt-senha-erro[hidden] {
+  display: none;
+}
+.pt-senha-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.pt-senha-cancelar,
+.pt-senha-salvar {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pt-senha-cancelar {
+  background: transparent;
+  color: var(--pt-texto-suave);
+}
+.pt-senha-salvar {
+  background: var(--pt-laranja);
+  color: #fff;
+}
+.pt-senha-salvar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* SLA e tabela de frete sem cadastro: some (o display das etiquetas venceria o hidden) */
+.pt-perfil-nome .pt-tag[hidden],
+.pt-perfil-tabela[hidden] {
+  display: none;
+}
