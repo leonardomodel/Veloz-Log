@@ -194,6 +194,77 @@
     </form>
   </dialog>
 
+  <!-- ===================== JANELA: INTEGRAÇÃO COM ERP (montada pelo /js/admin-api.js) ===================== -->
+  <dialog class="gs-oc-janela ad-api-janela" id="ad-api" aria-labelledby="ad-api-titulo">
+    <header class="gs-oc-janela-topo">
+      <span class="gs-oc-janela-icone ad-api-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" /></svg>
+      </span>
+      <div>
+        <h2 id="ad-api-titulo">Integração com ERP (API)</h2>
+        <p id="ad-api-sub">Cliente</p>
+      </div>
+      <button type="button" class="gs-oc-fechar" data-api-fechar aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </header>
+
+    <div class="ad-api-corpo">
+      <section class="ad-api-bloco">
+        <h3>Endereço da API</h3>
+        <p class="ad-dica">O ERP do cliente cria pedidos, envia os status dele (aguardando NF, NF-e emitida, cancelado) e consulta o andamento. Documentação: coleção do Postman em <span class="ad-mono">docs/api</span>.</p>
+        <div class="ad-api-copiar">
+          <code id="ad-api-url">—</code>
+          <button type="button" class="gs-acao" data-api-copiar="ad-api-url">Copiar</button>
+        </div>
+      </section>
+
+      <section class="ad-api-bloco">
+        <h3>Chaves de API</h3>
+        <div class="ad-api-segredo" id="ad-api-nova" hidden>
+          <strong>Copie a chave agora: ela não será mostrada de novo.</strong>
+          <div class="ad-api-copiar">
+            <code id="ad-api-nova-chave"></code>
+            <button type="button" class="gs-acao" data-api-copiar="ad-api-nova-chave">Copiar</button>
+          </div>
+          <small>Passe ao responsável pelo ERP por um canal seguro. Ela vai no cabeçalho <span class="ad-mono">x-api-key</span>.</small>
+        </div>
+        <div class="ad-api-lista" id="ad-api-chaves"></div>
+        <form class="ad-api-linha" id="ad-api-form-chave" novalidate>
+          <input type="text" id="ad-api-nome" maxlength="60" placeholder="Nome da chave (ex.: SAP B1 produção)" aria-label="Nome da nova chave">
+          <button type="submit" class="fa-btn fa-btn-laranja">Gerar chave</button>
+        </form>
+      </section>
+
+      <section class="ad-api-bloco">
+        <h3>Webhook (avisos de status para o ERP)</h3>
+        <p class="ad-dica">A cada etapa lançada (NF, veículo, coleta, despacho, entrega…) a VelozLog envia um POST para este endereço, assinado com o segredo (cabeçalho <span class="ad-mono">X-VelozLog-Assinatura</span>).</p>
+        <div class="ad-api-segredo" id="ad-api-segredo" hidden>
+          <strong>Segredo do webhook: copie agora, ele não será mostrado de novo.</strong>
+          <div class="ad-api-copiar">
+            <code id="ad-api-segredo-valor"></code>
+            <button type="button" class="gs-acao" data-api-copiar="ad-api-segredo-valor">Copiar</button>
+          </div>
+        </div>
+        <form class="ad-api-webhook" id="ad-api-form-webhook" novalidate>
+          <input type="url" id="ad-api-webhook-url" maxlength="400" placeholder="https://erp.cliente.com.br/webhooks/velozlog" aria-label="Endereço do webhook">
+          <label class="ad-checkbox"><input type="checkbox" id="ad-api-webhook-ativo"> Enviar avisos</label>
+          <div class="ad-api-botoes">
+            <button type="submit" class="fa-btn fa-btn-laranja">Salvar webhook</button>
+            <button type="button" class="gs-acao" id="ad-api-novo-segredo">Gerar novo segredo</button>
+            <button type="button" class="gs-acao" id="ad-api-testar">Enviar teste</button>
+          </div>
+          <small class="ad-dica" id="ad-api-webhook-info"></small>
+        </form>
+      </section>
+      <p class="ad-erro-geral" id="ad-api-erro" role="alert" hidden></p>
+    </div>
+
+    <footer class="gs-oc-rodape">
+      <button type="button" class="gs-exportar" data-api-fechar>Fechar</button>
+    </footer>
+  </dialog>
+
   <!-- relatório em PDF (só aparece na impressão — mesmo padrão da proposta da cotação) -->
   <section id="relatorio-print" class="pp" aria-hidden="true"></section>
 
@@ -208,6 +279,7 @@
   <script src="/js/portal-base.js"></script>
   <script src="/js/relatorios.js"></script>
   <script src="/js/admin.js"></script>
+  <script src="/js/admin-api.js"></script>
 </body>
 
 </html>

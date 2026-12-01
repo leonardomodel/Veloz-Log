@@ -1,0 +1,1096 @@
+{
+  "info": {
+    "_postman_id": "4f1c2a7e-6b1d-4c55-9a0e-8d2e5f3a9c10",
+    "name": "VelozLog — API de Integração (ERP) v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "API REST para o **ERP do cliente** conversar com a VelozLog: criar pedidos de entrega, **sincronizar os status do pedido** (o ERP envia os dele e recebe os do transporte) e consultar o andamento.\n\n## Como começar\n1. Peça à VelozLog uma **chave de API** (Administração → Clientes → API). Ela começa com `vlz_live_` e aparece uma única vez.\n2. Nas **variáveis da coleção**, preencha `api_key` (e `base_url`, se for outro ambiente).\n3. Rode **Conta → Testar conexão**. Depois **Pedidos → Criar pedido**: o código VLZ criado fica salvo em `{{codigo}}` para as próximas requisições.\n\n## Autenticação\nCabeçalho `x-api-key: vlz_live_…` em todas as chamadas (também aceito: `Authorization: Bearer vlz_live_…`). A chave é do **cliente**: só enxerga e altera os pedidos da própria empresa. Guarde-a no servidor do ERP, nunca em navegador ou app.\n\n## Quem envia cada status\n```\nERP (cliente)         pedido_registrado → aguardando_nf → nf_emitida          (ou cancelado, antes da coleta)\nVelozLog (transporte) veiculo_selecionado → em_rota_coleta → coletado → recebido_cd → aguardando_despacho\n                      → despachado → em_transito → chegada_base → saiu_entrega → entregue\n```\n`situacao` é o resumo usado no portal: `coleta`, `hub`, `transito`, `entrega`, `ocorrencia`, `entregue`, `cancelado`.\n\n## Duas formas de receber os status da VelozLog\n- **Webhook (recomendado):** a VelozLog faz `POST` no endereço do ERP a cada etapa lançada. Veja a pasta **Webhook**.\n- **Consulta:** `GET /pedidos?desde={{sincronizado_ate}}` de tempos em tempos (ex.: a cada 5 min).\n\n## Respostas e erros\nSucesso: `200` (consulta/alteração) ou `201` (pedido criado). Erros sempre no formato:\n```json\n{ \"erro\": { \"codigo\": \"dados_invalidos\", \"mensagem\": \"origem.uf e destino.uf devem ter 2 letras (ex.: SP)\" } }\n```\n| HTTP | codigo | Quando |\n|---|---|---|\n| 400 | `json_invalido` | corpo não é um objeto JSON |\n| 401 | `nao_autorizado` | chave ausente, inválida ou revogada |\n| 403 | `acesso_negado` | cliente inativo na VelozLog |\n| 404 | `nao_encontrado` | pedido não existe para este cliente, ou rota inexistente |\n| 405 | `metodo_nao_permitido` | método errado para a rota |\n| 409 | `conflito` | regra do pedido (já coletado, cancelado, NF diferente…) |\n| 413 | `corpo_grande` | corpo acima de 100 KB |\n| 422 | `dados_invalidos` | campo obrigatório faltando ou fora do formato |\n| 429 | `limite_excedido` | mais de **120 requisições por minuto** por chave (`Retry-After: 60`) |\n| 502/503 | `banco_indisponivel` | instabilidade momentânea: tente de novo com espera crescente |\n\nToda resposta traz `X-Request-Id`: informe esse código ao suporte se algo der errado.\nDatas em ISO 8601 (UTC). Campos sem valor vêm como `null` (formato fixo)."
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "x-api-key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://yddnquvybitknyexhviy.supabase.co/functions/v1/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "api_key",
+      "value": "COLE_AQUI_A_CHAVE_vlz_live",
+      "type": "string"
+    },
+    {
+      "key": "codigo",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sincronizado_ate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "webhook_url",
+      "value": "https://webhook.site/seu-endereco",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Conta",
+      "item": [
+        {
+          "name": "Testar conexão (GET /conta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/conta",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "conta"
+              ]
+            },
+            "description": "Confere a chave: devolve o cliente dono dela, o limite por minuto e se o webhook está ativo. Use como **teste de conexão**."
+          },
+          "response": [
+            {
+              "name": "200 — chave válida",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/conta",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "conta"
+                  ]
+                },
+                "description": "Confere a chave: devolve o cliente dono dela, o limite por minuto e se o webhook está ativo. Use como **teste de conexão**."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"cliente\": \"Indústrias Metalúrgicas ABC\",\n  \"cnpj\": \"12345678000190\",\n  \"chave\": {\n    \"nome\": \"SAP B1 produção\",\n    \"prefixo\": \"vlz_live_3f9a1c\",\n    \"criada_em\": \"2026-12-01T12:00:00+00:00\"\n  },\n  \"limite_por_minuto\": 120,\n  \"webhook\": true\n}"
+            },
+            {
+              "name": "401 — chave inválida",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/conta",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "conta"
+                  ]
+                },
+                "description": "Confere a chave: devolve o cliente dono dela, o limite por minuto e se o webhook está ativo. Use como **teste de conexão**."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"nao_autorizado\",\n    \"mensagem\": \"Chave de API inválida ou revogada\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Dicionário de status (GET /status)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "status"
+              ]
+            },
+            "description": "Dicionário de status do pedido, na ordem, com **quem envia** cada um (`erp` ou `velozlog`) e a `situacao` resumida."
+          },
+          "response": [
+            {
+              "name": "200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "status"
+                  ]
+                },
+                "description": "Dicionário de status do pedido, na ordem, com **quem envia** cada um (`erp` ou `velozlog`) e a `situacao` resumida."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"dados\": [\n    {\n      \"status\": \"pedido_registrado\",\n      \"descricao\": \"Pedido registrado\",\n      \"situacao\": \"coleta\",\n      \"enviado_por\": \"erp\"\n    },\n    {\n      \"status\": \"aguardando_nf\",\n      \"descricao\": \"Aguardando NF-e\",\n      \"situacao\": \"coleta\",\n      \"enviado_por\": \"erp\"\n    },\n    {\n      \"status\": \"nf_emitida\",\n      \"descricao\": \"NF-e emitida\",\n      \"situacao\": \"coleta\",\n      \"enviado_por\": \"erp\"\n    },\n    {\n      \"status\": \"veiculo_selecionado\",\n      \"descricao\": \"Veículo selecionado\",\n      \"situacao\": \"coleta\",\n      \"enviado_por\": \"velozlog\"\n    },\n    {\n      \"status\": \"…\",\n      \"descricao\": \"…\",\n      \"situacao\": \"…\",\n      \"enviado_por\": \"velozlog\"\n    },\n    {\n      \"status\": \"entregue\",\n      \"descricao\": \"Entregue\",\n      \"situacao\": \"entregue\",\n      \"enviado_por\": \"velozlog\"\n    },\n    {\n      \"status\": \"cancelado\",\n      \"descricao\": \"Pedido cancelado\",\n      \"situacao\": \"cancelado\",\n      \"enviado_por\": \"erp\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "description": "Criação, consulta e sincronização de status dos pedidos de entrega (VLZ).",
+      "item": [
+        {
+          "name": "Criar pedido (POST /pedidos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 criado ou 200 já existia', () => pm.expect([200, 201]).to.include(pm.response.code));",
+                  "const r = pm.response.json();",
+                  "if (r.pedido && r.pedido.codigo) pm.collectionVariables.set('codigo', r.pedido.codigo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_erp\": \"PV-104233\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/pedidos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "description": "Cria um pedido de entrega (código **VLZ-…**).\n\n**Idempotente por `pedido_erp`:** reenviar o mesmo número devolve o pedido que já existe (`200`, `\"criado\": false`) em vez de duplicar. Seguro para retentativas do ERP.\n\n| Campo | Obrigatório | Regra |\n|---|---|---|\n| `pedido_erp` | sim | até 60 caracteres, único por cliente |\n| `origem.cidade` / `origem.uf` | sim | UF com 2 letras |\n| `destino.destinatario` | sim | até 150 caracteres |\n| `destino.cidade` / `destino.uf` | sim | UF com 2 letras |\n| `destino.bairro` | não | até 80 caracteres |\n| `modalidade` | não | `Express 24h`, `Carga Fracionada Padrão` (padrão), `Lotação Dedicada`, `Dedicado Expresso`, `Carga Pesada` |\n| `volumes` | não | 1 a 100000 (padrão 1) |\n| `peso_kg` | não | 0 a 1000000 |\n| `valor_frete` | não | valor cotado (a VelozLog confirma no faturamento) |\n| `prazo` | não | texto livre do prazo combinado (até 80) |\n| `nota_fiscal.numero` / `nota_fiscal.chave` | não | se já faturado: o pedido nasce em `nf_emitida`; chave com 44 números |"
+          },
+          "response": [
+            {
+              "name": "201 — criado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pedido_erp\": \"PV-104233\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "description": "Cria um pedido de entrega (código **VLZ-…**).\n\n**Idempotente por `pedido_erp`:** reenviar o mesmo número devolve o pedido que já existe (`200`, `\"criado\": false`) em vez de duplicar. Seguro para retentativas do ERP.\n\n| Campo | Obrigatório | Regra |\n|---|---|---|\n| `pedido_erp` | sim | até 60 caracteres, único por cliente |\n| `origem.cidade` / `origem.uf` | sim | UF com 2 letras |\n| `destino.destinatario` | sim | até 150 caracteres |\n| `destino.cidade` / `destino.uf` | sim | UF com 2 letras |\n| `destino.bairro` | não | até 80 caracteres |\n| `modalidade` | não | `Express 24h`, `Carga Fracionada Padrão` (padrão), `Lotação Dedicada`, `Dedicado Expresso`, `Carga Pesada` |\n| `volumes` | não | 1 a 100000 (padrão 1) |\n| `peso_kg` | não | 0 a 1000000 |\n| `valor_frete` | não | valor cotado (a VelozLog confirma no faturamento) |\n| `prazo` | não | texto livre do prazo combinado (até 80) |\n| `nota_fiscal.numero` / `nota_fiscal.chave` | não | se já faturado: o pedido nasce em `nf_emitida`; chave com 44 números |"
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"criado\": true,\n  \"pedido\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"status\": \"pedido_registrado\",\n    \"status_descricao\": \"Pedido registrado\",\n    \"situacao\": \"coleta\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": null,\n      \"chave\": null\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Coleta em Campinas (SP)\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"historico\": [\n      {\n        \"status\": \"pedido_registrado\",\n        \"descricao\": \"Pedido registrado\",\n        \"local\": \"Integração ERP (API)\",\n        \"obs\": \"Pedido PV-104233 recebido do ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:40:02.118+00:00\",\n        \"origem\": \"erp\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "200 — já existia (reenvio)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pedido_erp\": \"PV-104233\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "description": "Cria um pedido de entrega (código **VLZ-…**).\n\n**Idempotente por `pedido_erp`:** reenviar o mesmo número devolve o pedido que já existe (`200`, `\"criado\": false`) em vez de duplicar. Seguro para retentativas do ERP.\n\n| Campo | Obrigatório | Regra |\n|---|---|---|\n| `pedido_erp` | sim | até 60 caracteres, único por cliente |\n| `origem.cidade` / `origem.uf` | sim | UF com 2 letras |\n| `destino.destinatario` | sim | até 150 caracteres |\n| `destino.cidade` / `destino.uf` | sim | UF com 2 letras |\n| `destino.bairro` | não | até 80 caracteres |\n| `modalidade` | não | `Express 24h`, `Carga Fracionada Padrão` (padrão), `Lotação Dedicada`, `Dedicado Expresso`, `Carga Pesada` |\n| `volumes` | não | 1 a 100000 (padrão 1) |\n| `peso_kg` | não | 0 a 1000000 |\n| `valor_frete` | não | valor cotado (a VelozLog confirma no faturamento) |\n| `prazo` | não | texto livre do prazo combinado (até 80) |\n| `nota_fiscal.numero` / `nota_fiscal.chave` | não | se já faturado: o pedido nasce em `nf_emitida`; chave com 44 números |"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"criado\": false,\n  \"pedido\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"status\": \"nf_emitida\",\n    \"status_descricao\": \"NF-e emitida\",\n    \"situacao\": \"coleta\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": \"049305\",\n      \"chave\": \"41261212345678000190550010000493051000493055\"\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Campinas/SP\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\",\n    \"historico\": [\n      {\n        \"status\": \"pedido_registrado\",\n        \"descricao\": \"Pedido registrado\",\n        \"local\": \"Integração ERP (API)\",\n        \"obs\": \"Pedido PV-104233 recebido do ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:40:02.118+00:00\",\n        \"origem\": \"erp\"\n      },\n      {\n        \"status\": \"nf_emitida\",\n        \"descricao\": \"NF-e emitida\",\n        \"local\": \"Campinas/SP\",\n        \"obs\": \"NF-e 049305 • enviada pelo ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:42:10.512+00:00\",\n        \"origem\": \"erp\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "422 — dados inválidos",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pedido_erp\": \"PV-104233\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "description": "Cria um pedido de entrega (código **VLZ-…**).\n\n**Idempotente por `pedido_erp`:** reenviar o mesmo número devolve o pedido que já existe (`200`, `\"criado\": false`) em vez de duplicar. Seguro para retentativas do ERP.\n\n| Campo | Obrigatório | Regra |\n|---|---|---|\n| `pedido_erp` | sim | até 60 caracteres, único por cliente |\n| `origem.cidade` / `origem.uf` | sim | UF com 2 letras |\n| `destino.destinatario` | sim | até 150 caracteres |\n| `destino.cidade` / `destino.uf` | sim | UF com 2 letras |\n| `destino.bairro` | não | até 80 caracteres |\n| `modalidade` | não | `Express 24h`, `Carga Fracionada Padrão` (padrão), `Lotação Dedicada`, `Dedicado Expresso`, `Carga Pesada` |\n| `volumes` | não | 1 a 100000 (padrão 1) |\n| `peso_kg` | não | 0 a 1000000 |\n| `valor_frete` | não | valor cotado (a VelozLog confirma no faturamento) |\n| `prazo` | não | texto livre do prazo combinado (até 80) |\n| `nota_fiscal.numero` / `nota_fiscal.chave` | não | se já faturado: o pedido nasce em `nf_emitida`; chave com 44 números |"
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"dados_invalidos\",\n    \"mensagem\": \"destino.destinatario é obrigatório (até 150 caracteres)\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Criar pedido já faturado (com NF-e)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.pedido && r.pedido.codigo) pm.collectionVariables.set('codigo', r.pedido.codigo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pedido_erp\": \"PV-104240\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9,\n  \"nota_fiscal\": {\n    \"numero\": \"049310\",\n    \"chave\": \"41261212345678000190550010000493101000493107\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/pedidos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            },
+            "description": "Mesmo endpoint, com a NF-e já emitida: o pedido nasce em `nf_emitida`."
+          },
+          "response": [
+            {
+              "name": "201 — nasce em nf_emitida",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pedido_erp\": \"PV-104240\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9,\n  \"nota_fiscal\": {\n    \"numero\": \"049310\",\n    \"chave\": \"41261212345678000190550010000493101000493107\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ]
+                },
+                "description": "Mesmo endpoint, com a NF-e já emitida: o pedido nasce em `nf_emitida`."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"criado\": true,\n  \"pedido\": {\n    \"codigo\": \"VLZ-894053-SP\",\n    \"pedido_erp\": \"PV-104240\",\n    \"status\": \"nf_emitida\",\n    \"status_descricao\": \"NF-e emitida\",\n    \"situacao\": \"coleta\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": \"049310\",\n      \"chave\": \"41261212345678000190550010000493101000493107\"\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Campinas/SP\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\",\n    \"historico\": [\n      {\n        \"status\": \"pedido_registrado\",\n        \"descricao\": \"Pedido registrado\",\n        \"local\": \"Integração ERP (API)\",\n        \"obs\": \"Pedido PV-104233 recebido do ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:40:02.118+00:00\",\n        \"origem\": \"erp\"\n      },\n      {\n        \"status\": \"nf_emitida\",\n        \"descricao\": \"NF-e emitida\",\n        \"local\": \"Campinas/SP\",\n        \"obs\": \"NF-e 049305 • enviada pelo ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:42:10.512+00:00\",\n        \"origem\": \"erp\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Listar / sincronizar (GET /pedidos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "// guarda o ponto de sincronização para a próxima chamada",
+                  "if (r.sincronizado_ate) pm.collectionVariables.set('sincronizado_ate', r.sincronizado_ate);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/pedidos?desde={{sincronizado_ate}}&pagina=1&limite=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "desde",
+                  "value": "{{sincronizado_ate}}",
+                  "description": "ISO 8601. Vazio = desde o início"
+                },
+                {
+                  "key": "situacao",
+                  "value": "transito",
+                  "description": "coleta | hub | transito | entrega | ocorrencia | entregue | cancelado",
+                  "disabled": true
+                },
+                {
+                  "key": "pedido_erp",
+                  "value": "PV-104233",
+                  "disabled": true
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "limite",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Lista os pedidos do cliente, **do mais antigo para o mais recente alterado** (sem histórico, para ser leve).\n\n**Sincronização por consulta (polling):** guarde o `sincronizado_ate` da resposta e mande como `desde` na próxima chamada. Volta só o que mudou depois disso. Percorra as páginas enquanto houver `proxima_pagina`.\n\n| Parâmetro | Exemplo | |\n|---|---|---|\n| `desde` | `2026-12-01T13:40:00Z` | só alterados depois dessa data/hora (ISO 8601) |\n| `situacao` | `transito` | `coleta`, `hub`, `transito`, `entrega`, `ocorrencia`, `entregue`, `cancelado` |\n| `pedido_erp` | `PV-104233` | filtra por número do ERP |\n| `pagina` | `1` | padrão 1 |\n| `limite` | `50` | 1 a 200 (padrão 50) |"
+          },
+          "response": [
+            {
+              "name": "200",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/pedidos?desde={{sincronizado_ate}}&pagina=1&limite=50",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos"
+                  ],
+                  "query": [
+                    {
+                      "key": "desde",
+                      "value": "{{sincronizado_ate}}",
+                      "description": "ISO 8601. Vazio = desde o início"
+                    },
+                    {
+                      "key": "situacao",
+                      "value": "transito",
+                      "description": "coleta | hub | transito | entrega | ocorrencia | entregue | cancelado",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pedido_erp",
+                      "value": "PV-104233",
+                      "disabled": true
+                    },
+                    {
+                      "key": "pagina",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "50"
+                    }
+                  ]
+                },
+                "description": "Lista os pedidos do cliente, **do mais antigo para o mais recente alterado** (sem histórico, para ser leve).\n\n**Sincronização por consulta (polling):** guarde o `sincronizado_ate` da resposta e mande como `desde` na próxima chamada. Volta só o que mudou depois disso. Percorra as páginas enquanto houver `proxima_pagina`.\n\n| Parâmetro | Exemplo | |\n|---|---|---|\n| `desde` | `2026-12-01T13:40:00Z` | só alterados depois dessa data/hora (ISO 8601) |\n| `situacao` | `transito` | `coleta`, `hub`, `transito`, `entrega`, `ocorrencia`, `entregue`, `cancelado` |\n| `pedido_erp` | `PV-104233` | filtra por número do ERP |\n| `pagina` | `1` | padrão 1 |\n| `limite` | `50` | 1 a 200 (padrão 50) |"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"dados\": [\n    {\n      \"codigo\": \"VLZ-894052-SP\",\n      \"pedido_erp\": \"PV-104233\",\n      \"status\": \"nf_emitida\",\n      \"status_descricao\": \"NF-e emitida\",\n      \"situacao\": \"coleta\",\n      \"modalidade\": \"Carga Fracionada Padrão\",\n      \"origem\": {\n        \"cidade\": \"Campinas\",\n        \"uf\": \"SP\"\n      },\n      \"destino\": {\n        \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n        \"bairro\": \"CIC\",\n        \"cidade\": \"Curitiba\",\n        \"uf\": \"PR\"\n      },\n      \"volumes\": 12,\n      \"peso_kg\": 480.5,\n      \"valor_frete\": 1250.9,\n      \"nota_fiscal\": {\n        \"numero\": \"049305\",\n        \"chave\": \"41261212345678000190550010000493051000493055\"\n      },\n      \"cte\": {\n        \"numero\": \"894052\",\n        \"serie\": \"Minuta\"\n      },\n      \"local_atual\": \"Campinas/SP\",\n      \"prazo\": null,\n      \"previsao_entrega\": null,\n      \"despachado_em\": null,\n      \"entregue_em\": null,\n      \"recebedor\": null,\n      \"canal\": \"api\",\n      \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n      \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\"\n    }\n  ],\n  \"pagina\": 1,\n  \"limite\": 50,\n  \"total\": 1,\n  \"proxima_pagina\": null,\n  \"sincronizado_ate\": \"2026-12-01T13:42:10.512+00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar pedido (GET /pedidos/{codigo})",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/pedidos/{{codigo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{codigo}}"
+              ]
+            },
+            "description": "Consulta um pedido pelo **código VLZ** ou pelo **número do pedido no ERP** (`/pedidos/PV-104233`), com o **histórico** completo. `origem` de cada etapa diz quem lançou: `erp` (este cliente, pela API) ou `velozlog` (Torre de Controle).\n\nSe o número do ERP tiver `/`, codifique na URL (`PV-2026%2F001`)."
+          },
+          "response": [
+            {
+              "name": "200 — com histórico",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}"
+                  ]
+                },
+                "description": "Consulta um pedido pelo **código VLZ** ou pelo **número do pedido no ERP** (`/pedidos/PV-104233`), com o **histórico** completo. `origem` de cada etapa diz quem lançou: `erp` (este cliente, pela API) ou `velozlog` (Torre de Controle).\n\nSe o número do ERP tiver `/`, codifique na URL (`PV-2026%2F001`)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"codigo\": \"VLZ-894052-SP\",\n  \"pedido_erp\": \"PV-104233\",\n  \"status\": \"nf_emitida\",\n  \"status_descricao\": \"NF-e emitida\",\n  \"situacao\": \"coleta\",\n  \"modalidade\": \"Carga Fracionada Padrão\",\n  \"origem\": {\n    \"cidade\": \"Campinas\",\n    \"uf\": \"SP\"\n  },\n  \"destino\": {\n    \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n    \"bairro\": \"CIC\",\n    \"cidade\": \"Curitiba\",\n    \"uf\": \"PR\"\n  },\n  \"volumes\": 12,\n  \"peso_kg\": 480.5,\n  \"valor_frete\": 1250.9,\n  \"nota_fiscal\": {\n    \"numero\": \"049305\",\n    \"chave\": \"41261212345678000190550010000493051000493055\"\n  },\n  \"cte\": {\n    \"numero\": \"894052\",\n    \"serie\": \"Minuta\"\n  },\n  \"local_atual\": \"Campinas/SP\",\n  \"prazo\": null,\n  \"previsao_entrega\": null,\n  \"despachado_em\": null,\n  \"entregue_em\": null,\n  \"recebedor\": null,\n  \"canal\": \"api\",\n  \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n  \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\",\n  \"historico\": [\n    {\n      \"status\": \"pedido_registrado\",\n      \"descricao\": \"Pedido registrado\",\n      \"local\": \"Integração ERP (API)\",\n      \"obs\": \"Pedido PV-104233 recebido do ERP\",\n      \"ocorrido_em\": \"2026-12-01T13:40:02.118+00:00\",\n      \"origem\": \"erp\"\n    },\n    {\n      \"status\": \"nf_emitida\",\n      \"descricao\": \"NF-e emitida\",\n      \"local\": \"Campinas/SP\",\n      \"obs\": \"NF-e 049305 • enviada pelo ERP\",\n      \"ocorrido_em\": \"2026-12-01T13:42:10.512+00:00\",\n      \"origem\": \"erp\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "404",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}"
+                  ]
+                },
+                "description": "Consulta um pedido pelo **código VLZ** ou pelo **número do pedido no ERP** (`/pedidos/PV-104233`), com o **histórico** completo. `origem` de cada etapa diz quem lançou: `erp` (este cliente, pela API) ou `velozlog` (Torre de Controle).\n\nSe o número do ERP tiver `/`, codifique na URL (`PV-2026%2F001`)."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"nao_encontrado\",\n    \"mensagem\": \"Pedido \\\"VLZ-1-SP\\\" não encontrado para este cliente\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Status: aguardando NF-e",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"aguardando_nf\",\n  \"obs\": \"Pedido em separação no CD do cliente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{codigo}}",
+                "status"
+              ]
+            },
+            "description": "Envia o status do pedido **no ERP**. Aceita os nomes oficiais ou os apelidos comuns dos ERPs:\n\n| Envie | Vira | Também aceita |\n|---|---|---|\n| `aguardando_nf` | Aguardando NF-e | `em_separacao`, `separado`, `faturando`, `aguardando_faturamento`, `liberado` |\n| `nf_emitida` | NF-e emitida | `faturado`, `nota_emitida`, `nfe_emitida`, `emitida` (exige `nota_fiscal.numero`) |\n| `cancelado` | Pedido cancelado | `cancelada`, `cancelamento` (só **antes da coleta**) |\n\nMaiúsculas, acentos e espaços são ignorados (`\"Em Separação\"` funciona).\n\n**Regras de sincronização**\n- Mesmo status de novo → `200` com `\"alterado\": false` (reenvio seguro).\n- Status que o pedido **já passou** → `200` com `\"alterado\": false` e o motivo (o ERP não \"volta\" a carga).\n- Cancelar depois de coletado → `409` (vira devolução com a Torre de Controle).\n- Pedido cancelado não aceita mais status → `409`.\n- As etapas do transporte (veículo, coleta, CD, despacho, entrega) são da VelozLog → `422` se o ERP tentar enviar."
+          },
+          "response": [
+            {
+              "name": "200 — alterado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"aguardando_nf\",\n  \"obs\": \"Pedido em separação no CD do cliente\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "Envia o status do pedido **no ERP**. Aceita os nomes oficiais ou os apelidos comuns dos ERPs:\n\n| Envie | Vira | Também aceita |\n|---|---|---|\n| `aguardando_nf` | Aguardando NF-e | `em_separacao`, `separado`, `faturando`, `aguardando_faturamento`, `liberado` |\n| `nf_emitida` | NF-e emitida | `faturado`, `nota_emitida`, `nfe_emitida`, `emitida` (exige `nota_fiscal.numero`) |\n| `cancelado` | Pedido cancelado | `cancelada`, `cancelamento` (só **antes da coleta**) |\n\nMaiúsculas, acentos e espaços são ignorados (`\"Em Separação\"` funciona).\n\n**Regras de sincronização**\n- Mesmo status de novo → `200` com `\"alterado\": false` (reenvio seguro).\n- Status que o pedido **já passou** → `200` com `\"alterado\": false` e o motivo (o ERP não \"volta\" a carga).\n- Cancelar depois de coletado → `409` (vira devolução com a Torre de Controle).\n- Pedido cancelado não aceita mais status → `409`.\n- As etapas do transporte (veículo, coleta, CD, despacho, entrega) são da VelozLog → `422` se o ERP tentar enviar."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"alterado\": true,\n  \"pedido\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"status\": \"aguardando_nf\",\n    \"status_descricao\": \"Aguardando NF-e\",\n    \"situacao\": \"coleta\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": null,\n      \"chave\": null\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Campinas/SP\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\"\n  }\n}"
+            },
+            {
+              "name": "200 — já passou desse status",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"aguardando_nf\",\n  \"obs\": \"Pedido em separação no CD do cliente\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "Envia o status do pedido **no ERP**. Aceita os nomes oficiais ou os apelidos comuns dos ERPs:\n\n| Envie | Vira | Também aceita |\n|---|---|---|\n| `aguardando_nf` | Aguardando NF-e | `em_separacao`, `separado`, `faturando`, `aguardando_faturamento`, `liberado` |\n| `nf_emitida` | NF-e emitida | `faturado`, `nota_emitida`, `nfe_emitida`, `emitida` (exige `nota_fiscal.numero`) |\n| `cancelado` | Pedido cancelado | `cancelada`, `cancelamento` (só **antes da coleta**) |\n\nMaiúsculas, acentos e espaços são ignorados (`\"Em Separação\"` funciona).\n\n**Regras de sincronização**\n- Mesmo status de novo → `200` com `\"alterado\": false` (reenvio seguro).\n- Status que o pedido **já passou** → `200` com `\"alterado\": false` e o motivo (o ERP não \"volta\" a carga).\n- Cancelar depois de coletado → `409` (vira devolução com a Torre de Controle).\n- Pedido cancelado não aceita mais status → `409`.\n- As etapas do transporte (veículo, coleta, CD, despacho, entrega) são da VelozLog → `422` se o ERP tentar enviar."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"alterado\": false,\n  \"motivo\": \"O pedido já passou desse status (atual: NF-e emitida)\",\n  \"pedido\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"status\": \"nf_emitida\",\n    \"status_descricao\": \"NF-e emitida\",\n    \"situacao\": \"coleta\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": \"049305\",\n      \"chave\": \"41261212345678000190550010000493051000493055\"\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Campinas/SP\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\"\n  }\n}"
+            },
+            {
+              "name": "422 — status não aceito",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"aguardando_nf\",\n  \"obs\": \"Pedido em separação no CD do cliente\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "Envia o status do pedido **no ERP**. Aceita os nomes oficiais ou os apelidos comuns dos ERPs:\n\n| Envie | Vira | Também aceita |\n|---|---|---|\n| `aguardando_nf` | Aguardando NF-e | `em_separacao`, `separado`, `faturando`, `aguardando_faturamento`, `liberado` |\n| `nf_emitida` | NF-e emitida | `faturado`, `nota_emitida`, `nfe_emitida`, `emitida` (exige `nota_fiscal.numero`) |\n| `cancelado` | Pedido cancelado | `cancelada`, `cancelamento` (só **antes da coleta**) |\n\nMaiúsculas, acentos e espaços são ignorados (`\"Em Separação\"` funciona).\n\n**Regras de sincronização**\n- Mesmo status de novo → `200` com `\"alterado\": false` (reenvio seguro).\n- Status que o pedido **já passou** → `200` com `\"alterado\": false` e o motivo (o ERP não \"volta\" a carga).\n- Cancelar depois de coletado → `409` (vira devolução com a Torre de Controle).\n- Pedido cancelado não aceita mais status → `409`.\n- As etapas do transporte (veículo, coleta, CD, despacho, entrega) são da VelozLog → `422` se o ERP tentar enviar."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"dados_invalidos\",\n    \"mensagem\": \"Status \\\"entregue\\\" não aceito. O ERP envia: aguardando_nf, nf_emitida ou cancelado (as etapas do transporte são lançadas pela VelozLog).\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Status: NF-e emitida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"nf_emitida\",\n  \"nota_fiscal\": {\n    \"numero\": \"049305\",\n    \"chave\": \"41261212345678000190550010000493051000493055\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{codigo}}",
+                "status"
+              ]
+            },
+            "description": "NF-e emitida no ERP: informe o número (obrigatório) e a chave de 44 números (opcional)."
+          },
+          "response": [
+            {
+              "name": "200 — alterado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"nf_emitida\",\n  \"nota_fiscal\": {\n    \"numero\": \"049305\",\n    \"chave\": \"41261212345678000190550010000493051000493055\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "NF-e emitida no ERP: informe o número (obrigatório) e a chave de 44 números (opcional)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"alterado\": true,\n  \"pedido\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"status\": \"nf_emitida\",\n    \"status_descricao\": \"NF-e emitida\",\n    \"situacao\": \"coleta\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": \"049305\",\n      \"chave\": \"41261212345678000190550010000493051000493055\"\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Campinas/SP\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\",\n    \"historico\": [\n      {\n        \"status\": \"pedido_registrado\",\n        \"descricao\": \"Pedido registrado\",\n        \"local\": \"Integração ERP (API)\",\n        \"obs\": \"Pedido PV-104233 recebido do ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:40:02.118+00:00\",\n        \"origem\": \"erp\"\n      },\n      {\n        \"status\": \"nf_emitida\",\n        \"descricao\": \"NF-e emitida\",\n        \"local\": \"Campinas/SP\",\n        \"obs\": \"NF-e 049305 • enviada pelo ERP\",\n        \"ocorrido_em\": \"2026-12-01T13:42:10.512+00:00\",\n        \"origem\": \"erp\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "409 — NF diferente",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"nf_emitida\",\n  \"nota_fiscal\": {\n    \"numero\": \"049305\",\n    \"chave\": \"41261212345678000190550010000493051000493055\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "NF-e emitida no ERP: informe o número (obrigatório) e a chave de 44 números (opcional)."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"conflito\",\n    \"mensagem\": \"Este pedido já tem a NF-e 049305 informada. Para trocar a nota, fale com a Torre de Controle.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Status: cancelado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelado\",\n  \"obs\": \"Cliente desistiu da compra\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{codigo}}",
+                "status"
+              ]
+            },
+            "description": "Cancela o pedido **antes da coleta**. `obs` vira o motivo no histórico."
+          },
+          "response": [
+            {
+              "name": "200 — cancelado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"cancelado\",\n  \"obs\": \"Cliente desistiu da compra\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "Cancela o pedido **antes da coleta**. `obs` vira o motivo no histórico."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"alterado\": true,\n  \"pedido\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"status\": \"cancelado\",\n    \"status_descricao\": \"Pedido cancelado\",\n    \"situacao\": \"cancelado\",\n    \"modalidade\": \"Carga Fracionada Padrão\",\n    \"origem\": {\n      \"cidade\": \"Campinas\",\n      \"uf\": \"SP\"\n    },\n    \"destino\": {\n      \"destinatario\": \"Distribuidora Sulmetais Ltda\",\n      \"bairro\": \"CIC\",\n      \"cidade\": \"Curitiba\",\n      \"uf\": \"PR\"\n    },\n    \"volumes\": 12,\n    \"peso_kg\": 480.5,\n    \"valor_frete\": 1250.9,\n    \"nota_fiscal\": {\n      \"numero\": \"049305\",\n      \"chave\": \"41261212345678000190550010000493051000493055\"\n    },\n    \"cte\": {\n      \"numero\": \"894052\",\n      \"serie\": \"Minuta\"\n    },\n    \"local_atual\": \"Cancelado pelo cliente (ERP)\",\n    \"prazo\": null,\n    \"previsao_entrega\": null,\n    \"despachado_em\": null,\n    \"entregue_em\": null,\n    \"recebedor\": null,\n    \"canal\": \"api\",\n    \"criado_em\": \"2026-12-01T13:40:02.118+00:00\",\n    \"atualizado_em\": \"2026-12-01T13:42:10.512+00:00\"\n  }\n}"
+            },
+            {
+              "name": "409 — já coletado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"cancelado\",\n  \"obs\": \"Cliente desistiu da compra\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/pedidos/{{codigo}}/status",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "pedidos",
+                    "{{codigo}}",
+                    "status"
+                  ]
+                },
+                "description": "Cancela o pedido **antes da coleta**. `obs` vira o motivo no histórico."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"erro\": {\n    \"codigo\": \"conflito\",\n    \"mensagem\": \"A carga já foi coletada (etapa atual: Coletado). O cancelamento precisa ser tratado com a Torre de Controle.\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Webhook (VelozLog → ERP)",
+      "description": "Com o webhook ativo (Administração → Clientes → API), a VelozLog envia um **POST** para o endereço do ERP **a cada etapa lançada**, tanto pela Torre de Controle quanto pela própria API. Eventos: `pedido.status`, `devolucao.status` e `ping` (teste).\n\n**Cabeçalhos**\n- `X-VelozLog-Evento`: nome do evento\n- `X-VelozLog-Assinatura`: `sha256=<HMAC-SHA256 do corpo bruto, com o segredo do webhook>`\n\n**Responda `2xx` em até 5 segundos.** Faça o processamento pesado depois. Use `id` para ignorar avisos repetidos e `dados.origem` = `erp` para ignorar o que o próprio ERP enviou.\n\n**Conferindo a assinatura (Node.js)**\n```js\nconst crypto = require(\"crypto\");\n// corpoBruto: o texto do corpo EXATAMENTE como chegou (antes de JSON.parse)\nfunction assinaturaValida(corpoBruto, cabecalho, segredo) {\n  const esperado = \"sha256=\" + crypto.createHmac(\"sha256\", segredo).update(corpoBruto, \"utf8\").digest(\"hex\");\n  return cabecalho.length === esperado.length && crypto.timingSafeEqual(Buffer.from(cabecalho), Buffer.from(esperado));\n}\n```\n\nA requisição abaixo é **um exemplo do que o ERP recebe**. Aponte `webhook_url` para um testador (ex.: webhook.site) para ver o formato.",
+      "item": [
+        {
+          "name": "Exemplo de aviso recebido pelo ERP",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "VelozLog-Webhook/1.0"
+              },
+              {
+                "key": "X-VelozLog-Evento",
+                "value": "pedido.status"
+              },
+              {
+                "key": "X-VelozLog-Assinatura",
+                "value": "sha256=9c1f0e4b7d2a…(HMAC do corpo)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"0d5c7c43-1b0e-4c8f-9a3e-5f2a7b9e1c11\",\n  \"evento\": \"pedido.status\",\n  \"enviado_em\": \"2026-12-02T09:15:31.204+00:00\",\n  \"dados\": {\n    \"codigo\": \"VLZ-894052-SP\",\n    \"pedido_erp\": \"PV-104233\",\n    \"referencia\": null,\n    \"status\": \"despachado\",\n    \"descricao\": \"Despachado\",\n    \"situacao\": \"transito\",\n    \"local\": \"CD Campinas (Hub SP-01)\",\n    \"obs\": null,\n    \"ocorrido_em\": \"2026-12-02T09:15:31.204+00:00\",\n    \"origem\": \"velozlog\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{webhook_url}}",
+              "host": [
+                "{{webhook_url}}"
+              ]
+            },
+            "description": "Formato do POST que a VelozLog faz no ERP. `dados.status` segue o dicionário de **GET /status**. Em devoluções (COL), `evento` = `devolucao.status` e `referencia` traz o pedido VLZ de origem."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

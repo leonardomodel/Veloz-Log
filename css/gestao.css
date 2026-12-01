@@ -472,6 +472,15 @@
   color: var(--pt-azul-texto);
 }
 
+.gs-status-cancelado {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.gs-prev.cancelado strong {
+  color: #64748b;
+}
+
 .gs-prev.entregue small {
   color: #15803d;
 }

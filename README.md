@@ -26,7 +26,8 @@ A **VelozLog** é uma plataforma web para transportadoras B2B. Ela junta, num s�
 - 🧮 **Cotação de frete** (Express, Fracionada e Dedicado) com proposta comercial em PDF;
 - 📦 **Portal do cliente** para acompanhar cargas, pedir coletas, abrir ocorrências e baixar faturas e canhotos;
 - 🗼 **Torre de Controle** (equipe) lançando cada etapa da operação — NF-e, veículo, despacho, entrega;
-- 🛠️ **Administração** com usuários, clientes, frota, motoristas, faturamento, relatórios e auditoria.
+- 🛠️ **Administração** com usuários, clientes, frota, motoristas, faturamento, relatórios e auditoria;
+- 🔌 **API REST para o ERP do cliente**, que cria pedidos e sincroniza status automaticamente, com webhook assinado.
 
 Tudo em **HTML, CSS e JavaScript puros** (sem build, sem framework) e **Supabase** (PostgreSQL + autenticação) com as regras de negócio e de segurança **dentro do banco**.
 
@@ -137,6 +138,55 @@ Cada lançamento muda a situação da carga **na hora** em todo o sistema: rastr
 
 ---
 
+## 🔌 API de integração (ERP)
+
+Clientes com ERP próprio (SAP, TOTVS, Bling, Omie…) integram direto com a VelozLog: **o pedido nasce no ERP e o status vai e volta sozinho**, sem ninguém digitar nada no portal.
+
+```
+                  POST /v1/pedidos  ·  POST /v1/pedidos/{codigo}/status
+  ┌────────────┐  ──────────────────────────────────────────────────▶  ┌──────────────┐
+  │    ERP     │   aguardando_nf · nf_emitida (+ NF-e) · cancelado      │   VelozLog   │
+  │ do cliente │                                                       │  (Supabase)  │
+  └────────────┘  ◀──────────────────────────────────────────────────  └──────────────┘
+                  webhook assinado a cada etapa  ·  GET /v1/pedidos?desde=…
+                  veículo · coletado · CD · despachado · em trânsito · entregue
+```
+
+**Base:** `https://<projeto>.supabase.co/functions/v1/api/v1` · **Autenticação:** cabeçalho `x-api-key: vlz_live_…`
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/conta` | Testa a chave (cliente, limite, webhook) |
+| `GET` | `/status` | Dicionário de status e quem envia cada um |
+| `POST` | `/pedidos` | Cria pedido VLZ. **Idempotente** por `pedido_erp` (reenvio não duplica) |
+| `GET` | `/pedidos?desde=&situacao=&pagina=&limite=` | Lista o que mudou: sincronização por consulta |
+| `GET` | `/pedidos/{codigo ou pedido_erp}` | Pedido com histórico completo |
+| `POST` | `/pedidos/{codigo ou pedido_erp}/status` | Status do ERP: `aguardando_nf`, `nf_emitida`, `cancelado` |
+
+**Regras da sincronização**
+- O ERP envia **só os status que são dele**. As etapas do transporte são da VelozLog e chegam ao ERP pelo **webhook** ou pela consulta.
+- Aceita os nomes usados pelos ERPs: `faturado` → `nf_emitida`, `"Em Separação"` → `aguardando_nf`, `cancelada` → `cancelado`.
+- Reenvio do mesmo status, ou de um status que o pedido já passou, responde `200` com `"alterado": false`, sem erro e sem duplicar.
+- O cancelamento só é aceito **antes da coleta**. Depois disso, responde `409` e o caso vira devolução com a Torre de Controle.
+- Webhook com **HMAC-SHA256** (`X-VelozLog-Assinatura`). Limite de **120 requisições/min** por chave. Erros em JSON padronizado com `X-Request-Id`.
+- A chave pertence a **um cliente**: só enxerga e altera os pedidos dele. No banco fica apenas o hash.
+
+```bash
+curl -X POST "https://<projeto>.supabase.co/functions/v1/api/v1/pedidos" \
+  -H "x-api-key: vlz_live_..." -H "Content-Type: application/json" \
+  -d '{ "pedido_erp": "PV-104233",
+        "origem":  { "cidade": "Campinas", "uf": "SP" },
+        "destino": { "destinatario": "Distribuidora Sulmetais Ltda", "cidade": "Curitiba", "uf": "PR" },
+        "volumes": 12, "peso_kg": 480.5,
+        "nota_fiscal": { "numero": "049305" } }'
+```
+
+📮 **Documentação completa no Postman:** importe [`docs/api/VelozLog-API.postman_collection.json`](docs/api/VelozLog-API.postman_collection.json) (*Import → File*), preencha a variável `api_key` e rode **Conta → Testar conexão**. Cada requisição traz descrição, regras e exemplos de resposta (sucesso e erro), e a pasta *Webhook* mostra como conferir a assinatura.
+
+**Chaves e webhook:** o administrador gera em **Administração → Clientes → API**. A chave aparece uma vez só. Na mesma tela é possível revogar, configurar o webhook e enviar um teste.
+
+---
+
 ## 🔒 Segurança
 
 A tela esconde o que cada perfil não pode ver — mas **quem garante é o banco**:
@@ -166,6 +216,7 @@ velozlog/
 │   ├── relatorios.js  relatórios em PDF A4 e Excel
 │   └── …              um arquivo por tela (frete, rastreio, gestao, coleta, admin…)
 ├── img/               logo e ícones
+├── docs/api/          coleção do Postman da API de integração (ERP)
 └── docs/imagens/      imagens deste README
 ```
 
@@ -187,6 +238,8 @@ Abra `http://localhost:3000`. Sem login, o site funciona com o rastreio público
 
 **Banco de dados:** crie um projeto no [Supabase](https://supabase.com), rode os scripts SQL do projeto em ordem no *SQL Editor* e coloque a **chave pública** (`sb_publishable_…`) em `js/banco.js`. A chave secreta **nunca** vai para o site.
 
+**API (ERP):** publique a Edge Function `api` (*Edge Functions → Deploy a new function → Via Editor*, ou `supabase functions deploy api --no-verify-jwt`) com **Verify JWT desligado**, porque o ERP se autentica pela chave de API e não pelo login. Para o webhook, ative a extensão **pg_net** em *Database → Extensions*.
+
 ---
 
 ## 🛣️ Próximos passos
@@ -194,6 +247,7 @@ Abra `http://localhost:3000`. Sem login, o site funciona com o rastreio público
 - [ ] Boleto registrado via integração bancária
 - [ ] Emissão oficial de CT-e / MDF-e (SEFAZ)
 - [ ] Integração com o rastreador (a entrada `registrar_posicao` já existe)
+- [ ] API: devoluções (COL) e ocorrências pelo ERP; reenvio automático de webhook que falhou
 - [ ] Recuperação de senha por e-mail (SMTP próprio)
 - [ ] Código de rastreio com parte aleatória (evita adivinhar códigos sequenciais)
 

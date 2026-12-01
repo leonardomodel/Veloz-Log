@@ -93,6 +93,7 @@
       "Acesso total: tudo da equipe + Administração (usuários e permissões, clientes, frota, motoristas, faturamento, relatórios e auditoria). Dê só a quem realmente administra o sistema.",
   };
   const ICONE_EDITAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>';
+  const ICONE_API = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" /></svg>';
   const ICONE_CHAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M17 6l3 3M15 8l2 2" /></svg>';
   const botaoEditar = (id) => `<button type="button" class="gs-acao" data-ad-editar="${esc(id)}">${ICONE_EDITAR}Editar</button>`;
 
@@ -177,7 +178,7 @@
           `<strong>${esc(c.email || "—")}</strong><small>${esc(c.telefone || "")}</small>`,
           `<strong>${usuarios.length}</strong><small>${usuarios.filter((u) => u.ativo).length} ativo(s)</small>`,
           STATUS(c.ativo),
-          `<div class="ad-acoes">${botaoEditar(c.id)}</div>`,
+          `<div class="ad-acoes">${botaoEditar(c.id)}<button type="button" class="gs-acao" data-ad-api="${esc(c.id)}" title="Chaves de API e webhook do ERP deste cliente">${ICONE_API}API</button></div>`,
         ];
       },
       campos: (c) => [
@@ -791,6 +792,8 @@
   $("#ad-linhas").addEventListener("click", (e) => {
     const editar = e.target.closest("[data-ad-editar]");
     const senha = e.target.closest("[data-ad-senha]");
+    const api = e.target.closest("[data-ad-api]");
+    if (api && window.VelozAdminApi) return window.VelozAdminApi.abrir(estado.dados.clientes.find((c) => c.id === api.dataset.adApi));
     const achar = (id) => estado.dados[estado.aba].find((x) => String(x.id) === id);
     if (editar) abrirFormulario(estado.aba, achar(editar.dataset.adEditar));
     else if (senha) abrirSenha(achar(senha.dataset.adSenha));

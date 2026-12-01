@@ -56,6 +56,7 @@
     entrega: { tag: "Saiu para Entrega", progresso: 90, etapa: 2 },
     ocorrencia: { tag: "Ocorrência na Entrega", progresso: 85, etapa: 2 },
     entregue: { tag: "Entregue", progresso: 100, etapa: 4 },
+    cancelado: { tag: "Pedido cancelado", progresso: 0, etapa: 0 }, // cancelado pelo cliente (ERP via API), antes da coleta
   };
   // m.tag: etiqueta própria (ex.: "Pendência solucionada", vinda do tratamento da ocorrência)
   const situacao = (m) => {
@@ -66,7 +67,7 @@
 
   // grupo usado nos filtros e nos totais (hub e "saiu p/ entrega" ainda estão em rota)
   const grupo = (m) =>
-    m.status === "entregue" || m.status === "coleta" || m.status === "ocorrencia" ? m.status : "transito";
+    m.status === "entregue" || m.status === "coleta" || m.status === "ocorrencia" || m.status === "cancelado" ? m.status : "transito";
 
   const tipoDaModalidade = (mod) =>
     /express/i.test(mod) ? "expresso" : /fracion/i.test(mod) ? "fracionada" : "lotacao";
@@ -396,6 +397,7 @@
     entrega: "Saiu p/ Entrega",
     ocorrencia: "Ocorrência na Entrega",
     entregue: "Entregue",
+    cancelado: "Cancelado",
   };
   const horaMin = (d) => `${dois(d.getHours())}:${dois(d.getMinutes())}`;
   const diasDeHoje = (d) => Math.round((new Date(d).setHours(0, 0, 0, 0) - HOJE.getTime()) / 86400000);
@@ -425,6 +427,7 @@
       chegada_base: { titulo: "Chegada à base de destino", proximas: ["saiu_entrega"] },
       saiu_entrega: { titulo: "Saiu para entrega", proximas: ["entregue"] },
       entregue: { titulo: "Entregue", proximas: [], campos: ["recebedor", "doc"] },
+      cancelado: { titulo: "Pedido cancelado", proximas: [] }, // enviado pelo ERP do cliente (API)
     },
     devolucao: {
       devolucao_solicitada: { titulo: "Devolução solicitada", proximas: ["aguardando_nf_dev", "nf_dev_emitida"] },
@@ -532,6 +535,13 @@
       m.eta = m.prev = textoLimite(fim);
       m.prevNota = `Prazo ${NOME_REGRA[regra]} • ~${Math.round(km)} km`;
       m.hoje = diasDeHoje(fim) === 0;
+    }
+    // cancelado pelo ERP do cliente (antes da coleta): sem previsão e fora do faturamento
+    if (r.status === "cancelado") {
+      m.eta = m.prev = "Cancelado";
+      m.prevNota = "Pedido cancelado pelo cliente";
+      m.hoje = false;
+      m.doPortal = false;
     }
     m.canal = r.canal || null;
     m.criadoEm = r.criado_em || null;

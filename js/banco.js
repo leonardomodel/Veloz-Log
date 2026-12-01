@@ -211,7 +211,18 @@
     listar: async (tabela, ordem) => resposta(await banco.from(tabela).select("*").order(ordem || "criado_em", { ascending: !!ordem })),
     inserir: async (tabela, linha) => resposta(await banco.from(tabela).insert(linha).select().single()),
     atualizar: async (tabela, id, campos) => resposta(await banco.from(tabela).update(campos).eq("id", id).select().single()),
+    // integração com ERP (API REST): chaves e webhook de cada cliente — supabase/12-api-integracao-erp.sql
+    api: {
+      listar: async (empresa) => resposta(await banco.rpc("admin_api_listar", { p_empresa: empresa })),
+      gerarChave: async (empresa, nome) => resposta(await banco.rpc("admin_api_gerar_chave", { p_empresa: empresa, p_nome: nome })),
+      revogar: async (id) => resposta(await banco.rpc("admin_api_revogar", { p_id: id })),
+      webhook: async (empresa, url, ativo, novoSegredo) =>
+        resposta(await banco.rpc("admin_api_webhook", { p_empresa: empresa, p_url: url, p_ativo: ativo, p_novo_segredo: novoSegredo })),
+      testarWebhook: async (empresa) => resposta(await banco.rpc("admin_api_testar_webhook", { p_empresa: empresa })),
+    },
   };
+  // endereço da API REST para os ERPs (Edge Function "api")
+  const URL_API = `${URL_BANCO}/functions/v1/api/v1`;
 
   // o próprio usuário troca a senha (confere a atual antes: evita troca numa sessão esquecida aberta)
   async function alterarSenha(atual, nova) {
@@ -233,6 +244,7 @@
   window.VelozDB = {
     configurado: true, banco, entrar, sair, meuPerfil, rastrear, rastreioPublico, sincronizar,
     solicitarRemessa, solicitarColeta, registrarOcorrencia, tratarOcorrencia, lancarAndamento, admin, mensagem, alterarSenha, CHAVE_CACHE,
+    URL_API,
   };
 
   /* ---------- telas do portal: atualiza os dados em segundo plano ---------- */
