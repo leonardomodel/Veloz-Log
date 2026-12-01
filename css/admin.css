@@ -302,123 +302,210 @@
   }
 }
 
-/* =========================================================
-   DOCUMENTO DO RELATÓRIO EM PDF (A4) — rel-
-   A biblioteca ajusta a largura à área útil da folha (retrato 190 mm / paisagem 277 mm)
-   ========================================================= */
-.rel-doc {
-  width: 100%;
-  padding: 0;
-  background: #fff;
-  font-family: "Plus Jakarta Sans", Arial, sans-serif;
-  color: #0f172a;
-  font-size: 10px;
-}
-.rel-topo {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 10px;
-  border-bottom: 3px solid #f26a1b;
-}
-.rel-logo {
-  width: 120px;
-  height: auto;
-}
-.rel-titulo {
-  flex: 1;
-}
-.rel-titulo h1 {
-  font-size: 17px;
-  font-weight: 800;
-  color: #0e2a5c;
-}
-.rel-titulo p {
-  margin-top: 2px;
-  font-size: 9.5px;
-  color: #475569;
-}
-.rel-emissao {
-  display: grid;
-  text-align: right;
-  font-size: 9px;
-  color: #64748b;
-}
-.rel-emissao strong {
-  font-size: 10px;
-  color: #0f172a;
-}
-.rel-resumo {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 12px 0;
-}
-.rel-resumo div {
-  padding: 8px 10px;
-  border-left: 3px solid #f26a1b;
-  border-radius: 4px;
-  background: #f4f7fb;
-}
-.rel-resumo small {
-  display: block;
-  font-size: 8.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #64748b;
-}
-.rel-resumo strong {
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #0e2a5c;
-}
-.rel-tabela {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 8.8px;
-}
-.rel-paisagem .rel-tabela {
-  font-size: 9.2px;
-}
-.rel-tabela th {
-  padding: 6px 6px;
-  background: #0e2a5c;
-  color: #fff;
-  font-weight: 700;
-  text-align: left;
-}
-.rel-tabela td {
-  padding: 5px 6px;
-  border-bottom: 1px solid #e2e8f0;
-  vertical-align: top;
-}
-.rel-tabela tbody tr:nth-child(even) td {
-  background: #f8fafc;
-}
-.rel-tabela tr {
-  page-break-inside: avoid;
-}
-.rel-tabela tfoot td {
-  border-top: 2px solid #0e2a5c;
-  background: #fff1e8;
-  font-weight: 800;
-}
-.rel-dir {
-  text-align: right !important;
-  white-space: nowrap;
-}
-.rel-vazio {
-  padding: 18px !important;
-  text-align: center;
-  color: #64748b;
-}
-.rel-nota {
-  margin-top: 10px;
-  font-size: 8.5px;
-  color: #64748b;
-}
-
 #ad-novo[hidden] {
   display: none;
+}
+
+/* =========================================================
+   RELATÓRIO EM PDF — mesmo padrão da proposta da cotação (frete.css › PROPOSTA EM PDF)
+   Impressão do navegador em A4; o @page (retrato/paisagem) é definido pelo relatorios.js
+   ========================================================= */
+@media screen {
+  #relatorio-print {
+    display: none;
+  }
+}
+@page {
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font-family: system-ui, Arial, sans-serif;
+    font-size: 8pt;
+    color: #64748b;
+  }
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body > *:not(#relatorio-print) {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #relatorio-print {
+    display: block;
+  }
+}
+@media all {
+  #relatorio-print {
+    font-family: "Plus Jakarta Sans", system-ui, Arial, sans-serif;
+    font-size: 9pt;
+    line-height: 1.35;
+    color: #0f172a;
+  }
+  #relatorio-print * {
+    box-sizing: border-box;
+  }
+  #relatorio-print .pp-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 3px solid #f26a1b;
+  }
+  #relatorio-print .pp-topo img {
+    display: block;
+    height: 40px;
+    width: auto;
+  }
+  #relatorio-print .pp-doc {
+    text-align: right;
+  }
+  #relatorio-print .pp-doc h1 {
+    font-size: 14pt;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #0e2a5c;
+  }
+  #relatorio-print .pp-doc p {
+    margin: 4px 0 0;
+    font-size: 8.5pt;
+    color: #64748b;
+  }
+  #relatorio-print .pp-num {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #fff1e8;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #d9570c;
+  }
+  #relatorio-print .pp-secao {
+    margin-top: 10px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* a tabela pode ocupar várias páginas: quebra entre linhas, nunca no meio de uma */
+  #relatorio-print .pp-secao-tabela {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  #relatorio-print .pp-secao h2 {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 9pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #d9570c;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  #relatorio-print .pp-grade {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  #relatorio-print .pp-grade-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #relatorio-print .pp-grade div {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #f4f7fb;
+  }
+  #relatorio-print .pp-grade small {
+    display: block;
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+  #relatorio-print .pp-grade strong {
+    font-size: 10.5pt;
+    color: #0e2a5c;
+  }
+  #relatorio-print .pp-tabela {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #relatorio-print .pp-tabela thead {
+    display: table-header-group; /* repete o cabeçalho em cada página */
+  }
+  #relatorio-print .pp-tabela tfoot {
+    display: table-row-group; /* totais só no fim, não em toda página */
+  }
+  #relatorio-print .pp-tabela th {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #eaf0fa;
+    font-size: 7.5pt;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+    color: #0e2a5c;
+  }
+  #relatorio-print .pp-tabela td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  #relatorio-print .pp-tabela tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #relatorio-print .pp-tabela .pp-dir {
+    text-align: right;
+    white-space: nowrap;
+  }
+  #relatorio-print .pp-tabela tfoot td {
+    border-top: 2px solid #0e2a5c;
+    background: #fff1e8;
+    font-weight: 800;
+    color: #0e2a5c;
+  }
+  #relatorio-print .pp-vazio {
+    padding: 14px;
+    text-align: center;
+    color: #64748b;
+  }
+  #relatorio-print.pp-paisagem .pp-tabela {
+    font-size: 8.5pt;
+  }
+  #relatorio-print .pp-notas {
+    padding-left: 16px;
+    font-size: 8pt;
+    line-height: 1.45;
+    color: #64748b;
+    list-style: disc;
+  }
+  #relatorio-print .pp-rodape {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 16px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 3px solid #f26a1b;
+    font-size: 7.5pt;
+    line-height: 1.5;
+    color: #64748b;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #relatorio-print .pp-rodape strong {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 8.5pt;
+    color: #0e2a5c;
+  }
 }

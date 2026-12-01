@@ -174,7 +174,11 @@
     const texto = String(erro.message || erro.details || erro);
     if (erro.code === "54000") return texto; // limite por hora (a própria mensagem explica)
     if (erro.code === "23505") return "Já existe um cadastro com esses dados.";
-    if (erro.code === "23514") return "Algum campo está em um formato não aceito (tamanho, caracteres ou valor). Confira os dados e tente de novo.";
+    if (erro.code === "23514") {
+      // diz QUAL regra do banco barrou (ex.: empresas_cnpj_check): facilita achar o campo
+      const regra = (/constraint "([^"]+)"/.exec(texto) || [])[1];
+      return `Algum campo está em um formato não aceito pelo banco${regra ? ` (regra: ${regra})` : ""}. Confira os dados e tente de novo.`;
+    }
     if (erro.code === "42501" || /row-level security|permission denied/i.test(texto)) return "Sem permissão para esta ação.";
     if (erro.code === "P0001") return texto; // regras do VelozLog (mensagens em português)
     if (/fetch|network|failed to fetch|load failed/i.test(texto)) return "Sem conexão com o servidor. Confira a internet e tente de novo.";

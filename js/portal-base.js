@@ -386,7 +386,12 @@
     texto(".pt-perfil-nome h1", perfil.nome);
     texto(".pt-perfil-nome .pt-tag-laranja", papel);
     texto(".pt-perfil-linha > span:first-child", empresa ? empresa.razao_social : nomeEmpresa);
-    texto(".pt-perfil-linha .pt-mono", empresa && empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : "");
+    // CNPJ guardado só com números no banco: mostra formatado (11.222.333/0001-81)
+    const cnpjFmt = (c) => {
+      const d = String(c || "").replace(/\D/g, "");
+      return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : c;
+    };
+    texto(".pt-perfil-linha .pt-mono", empresa && empresa.cnpj ? `CNPJ: ${cnpjFmt(empresa.cnpj)}` : "");
     // contrato do cliente (Administração → Clientes): SLA e tabela de frete; sem cadastro, some
     const sla = document.querySelector(".pt-perfil-nome .pt-tag-lavanda");
     if (sla) {

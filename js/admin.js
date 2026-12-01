@@ -173,7 +173,7 @@
         const usuarios = estado.dados.usuarios.filter((u) => u.empresa_id === c.id);
         return [
           `<strong>${esc(c.nome_fantasia || c.razao_social)}</strong><small>${esc(c.razao_social)}</small>`,
-          `<span class="ad-mono">${esc(c.cnpj)}</span>`,
+          `<span class="ad-mono">${esc(formatarCnpj(c.cnpj))}</span>`,
           `<strong>${esc(c.email || "—")}</strong><small>${esc(c.telefone || "")}</small>`,
           `<strong>${usuarios.length}</strong><small>${usuarios.filter((u) => u.ativo).length} ativo(s)</small>`,
           STATUS(c.ativo),
@@ -200,7 +200,7 @@
       dados: (v) => ({
         razao_social: v.razao_social,
         nome_fantasia: v.nome_fantasia || null,
-        cnpj: formatarCnpj(v.cnpj),
+        cnpj: digitos(v.cnpj), // o banco guarda só os 14 números (regra empresas_cnpj_check)
         email: v.email || null,
         telefone: v.telefone || null,
         sla_contratado: v.sla_contratado ? Number(String(v.sla_contratado).replace(",", ".")) : null,
@@ -580,7 +580,12 @@
           emissor: (conta && conta.perfil && conta.perfil.nome) || "Administrador",
         },
       );
-      avisar("Relatório gerado", `${qtd} registro(s). O arquivo foi baixado.`);
+      avisar(
+        "Relatório gerado",
+        b.dataset.formato === "pdf"
+          ? `${qtd} registro(s). Na janela de impressão, escolha "Salvar como PDF" (A4).`
+          : `${qtd} registro(s). A planilha foi baixada.`,
+      );
     } catch (erro) {
       avisar("Relatório não gerado", DB.mensagem(erro));
     } finally {

@@ -1,19 +1,15 @@
 /* VelozLog — RELATÓRIOS (Administração › Relatórios) • só o ADMIN
    Cada relatório sai em:
-     • PDF A4 (retrato ou paisagem) com o layout do sistema: cabeçalho com logo, filtros, resumo,
-       tabela (linhas nunca cortadas entre páginas) e rodapé com "Página X de Y";
+     • PDF A4 (retrato ou paisagem) no MESMO padrão da proposta da cotação de frete: impressão do
+       navegador ("Salvar como PDF"), cabeçalho com logo, filtros, resumo, tabela com o cabeçalho
+       repetido em cada página, observações, rodapé da empresa e "Página X de Y";
      • Excel (.xlsx) com os mesmos dados: números e datas como valores de verdade (somam e filtram).
    Dados: lidos do banco na hora (VelozDB.admin.listarTodos — páginas de 1.000 linhas).
-   Bibliotecas carregadas só quando o admin pede o arquivo (versão fixa + verificação SRI). */
+   Excel: biblioteca carregada só quando o admin pede o arquivo (versão fixa + verificação SRI). */
 (() => {
   "use strict";
 
   const LIBS = {
-    pdf: {
-      url: "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js",
-      sri: "sha384-aBc0BOllaGWrQx51DYt978St/L7B+21jzNGc4N/jnGD0NxGwj8S/ftRgW0AkXIak",
-      pronto: () => !!window.html2pdf,
-    },
     xlsx: {
       url: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
       sri: "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",
@@ -477,92 +473,109 @@
   const filtrosTexto = (rel, f, ctx) =>
     [rel.periodo ? `Período: ${data(f.de)} a ${data(f.ate)}` : "Cadastro atual", `Cliente: ${f.cliente ? ctx.nomeCliente(f.cliente) : "todos"}`].join("  •  ");
 
-  // ---------- PDF A4 ----------
+  // ---------- PDF A4: mesmo padrão da proposta de frete ----------
+  // Monta o documento em #relatorio-print e abre a impressão do navegador ("Salvar como PDF"):
+  // texto nítido, quebra de página correta, cabeçalho da tabela repetido em cada página
+  // e "Página X de Y" no rodapé (o mesmo método da proposta comercial da cotação).
   function htmlDoPdf(rel, r, f, ctx) {
-    const agora = new Date();
-    const cab = r.colunas.map((c) => `<th class="${c.tipo === "moeda" || c.tipo === "numero" ? "rel-dir" : ""}">${esc(c.titulo)}</th>`).join("");
+    const agora = dataHora(new Date().toISOString());
+    const dir = (col) => (col.tipo === "moeda" || col.tipo === "numero" ? ' class="pp-dir"' : "");
+    const cab = r.colunas.map((c) => `<th${dir(c)}>${esc(c.titulo)}</th>`).join("");
     const corpo = r.linhas.length
-      ? r.linhas
-          .map(
-            (l) =>
-              `<tr>${l
-                .map((v, i) => {
-                  const col = r.colunas[i];
-                  return `<td class="${col.tipo === "moeda" || col.tipo === "numero" ? "rel-dir" : ""}">${esc(textoCelula(v, col, r.comHora))}</td>`;
-                })
-                .join("")}</tr>`,
-          )
-          .join("")
-      : `<tr><td colspan="${r.colunas.length}" class="rel-vazio">Nenhum registro para os filtros escolhidos.</td></tr>`;
+      ? r.linhas.map((l) => `<tr>${l.map((v, i) => `<td${dir(r.colunas[i])}>${esc(textoCelula(v, r.colunas[i], r.comHora))}</td>`).join("")}</tr>`).join("")
+      : `<tr><td colspan="${r.colunas.length}" class="pp-vazio">Nenhum registro para os filtros escolhidos.</td></tr>`;
     const totais = r.totais
-      ? `<tfoot><tr>${r.totais
-          .map((v, i) => {
-            const col = r.colunas[i];
-            return `<td class="${col.tipo === "moeda" || col.tipo === "numero" ? "rel-dir" : ""}">${esc(typeof v === "number" ? textoCelula(v, col) : v)}</td>`;
-          })
-          .join("")}</tr></tfoot>`
+      ? `<tfoot><tr>${r.totais.map((v, i) => `<td${dir(r.colunas[i])}>${esc(typeof v === "number" ? textoCelula(v, r.colunas[i]) : v)}</td>`).join("")}</tr></tfoot>`
       : "";
     return `
-      <div class="rel-doc rel-${rel.orientacao}">
-        <header class="rel-topo">
-          <img src="/img/logo.svg" alt="VelozLog" class="rel-logo">
-          <div class="rel-titulo">
-            <h1>${esc(rel.titulo)}</h1>
-            <p>${esc(filtrosTexto(rel, f, ctx))}</p>
-          </div>
-          <div class="rel-emissao">
-            <small>Emitido em</small>
-            <strong>${esc(dataHora(agora.toISOString()))}</strong>
-            <small>por ${esc(ctx.emissor)}</small>
-          </div>
-        </header>
-        <section class="rel-resumo">
+      <header class="pp-topo">
+        <img src="/img/logo.svg" alt="VelozLog Transportes &amp; Logística">
+        <div class="pp-doc">
+          <h1>${esc(rel.titulo)}</h1>
+          <div class="pp-num">${esc(rel.periodo ? `${data(f.de)} a ${data(f.ate)}` : "Cadastro atual")}</div>
+          <p>Emitido em ${esc(agora)} · por ${esc(ctx.emissor)}</p>
+        </div>
+      </header>
+
+      <section class="pp-secao">
+        <h2>Filtros</h2>
+        <div class="pp-grade">
+          <div><small>Período</small><strong>${esc(rel.periodo ? `${data(f.de)} a ${data(f.ate)}` : "Cadastro atual")}</strong></div>
+          <div><small>Cliente</small><strong>${esc(f.cliente ? ctx.nomeCliente(f.cliente) : "Todos os clientes")}</strong></div>
+          <div><small>Registros</small><strong>${esc(numero(r.linhas.length))}</strong></div>
+        </div>
+      </section>
+
+      <section class="pp-secao">
+        <h2>Resumo</h2>
+        <div class="pp-grade pp-grade-4">
           ${r.resumo.map(([k, v]) => `<div><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join("")}
-        </section>
-        <table class="rel-tabela">
+        </div>
+      </section>
+
+      <section class="pp-secao pp-secao-tabela">
+        <h2>Detalhamento</h2>
+        <table class="pp-tabela">
           <thead><tr>${cab}</tr></thead>
           <tbody>${corpo}</tbody>
           ${totais}
         </table>
-        <p class="rel-nota">${esc(r.nota || rel.descricao)} ${r.linhas.length} registro(s).</p>
-      </div>`;
+      </section>
+
+      <section class="pp-secao">
+        <h2>Observações</h2>
+        <ul class="pp-notas">
+          <li>${esc(rel.descricao)}</li>
+          ${r.nota ? `<li>${esc(r.nota)}</li>` : ""}
+          <li>Dados lidos do sistema no momento da emissão (${esc(agora)}).</li>
+        </ul>
+      </section>
+
+      <footer class="pp-rodape">
+        <div><strong>VelozLog Transportes e Logística Ltda.</strong>CNPJ: 14.890.342/0001-90</div>
+        <div><strong>Matriz &amp; Suporte</strong>Rodovia Presidente Dutra, KM 218 – Cumbica<br>Guarulhos – SP, CEP 07178-580</div>
+        <div><strong>Contato</strong>Central 24h: 0800 700 8900<br>atendimento@velozlog.com.br</div>
+      </footer>`;
   }
 
   async function gerarPdf(rel, r, f, ctx) {
-    await carregar("pdf");
-    const caixa = document.createElement("div");
-    caixa.innerHTML = htmlDoPdf(rel, r, f, ctx);
-    const doc = caixa.firstElementChild;
-    const paisagem = rel.orientacao === "paisagem";
-    await window
-      .html2pdf()
-      .set({
-        margin: [10, 10, 14, 10], // mm (rodapé embaixo)
-        filename: nomeArquivo(rel, f, "pdf"),
-        image: { type: "jpeg", quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: paisagem ? "landscape" : "portrait" },
-        pagebreak: { mode: ["css", "legacy"], avoid: ["tr", ".rel-resumo", ".rel-topo"] },
-      })
-      .from(doc)
-      .toPdf()
-      .get("pdf")
-      .then((pdf) => {
-        // rodapé em todas as páginas: relatório e "Página X de Y"
-        const total = pdf.internal.getNumberOfPages();
-        const larg = pdf.internal.pageSize.getWidth();
-        const alt = pdf.internal.pageSize.getHeight();
-        for (let i = 1; i <= total; i++) {
-          pdf.setPage(i);
-          pdf.setFontSize(8);
-          pdf.setTextColor(100, 116, 139);
-          pdf.setDrawColor(226, 232, 240);
-          pdf.line(10, alt - 10, larg - 10, alt - 10);
-          pdf.text(`VelozLog Transportes e Logística  •  ${rel.titulo}`, 10, alt - 6);
-          pdf.text(`Página ${i} de ${total}`, larg - 10, alt - 6, { align: "right" });
-        }
-      })
-      .save();
+    let doc = document.getElementById("relatorio-print");
+    if (!doc) {
+      doc = document.createElement("section");
+      doc.id = "relatorio-print";
+      doc.className = "pp";
+      doc.setAttribute("aria-hidden", "true");
+      document.body.appendChild(doc);
+    }
+    doc.innerHTML = htmlDoPdf(rel, r, f, ctx);
+    doc.classList.toggle("pp-paisagem", rel.orientacao === "paisagem");
+
+    // folha A4 na orientação do relatório (tabelas largas em paisagem)
+    let pagina = document.getElementById("relatorio-pagina");
+    if (!pagina) {
+      pagina = document.createElement("style");
+      pagina.id = "relatorio-pagina";
+      document.head.appendChild(pagina);
+    }
+    pagina.textContent = `@page { size: A4 ${rel.orientacao === "paisagem" ? "landscape" : "portrait"}; margin: 10mm 12mm 14mm; }`;
+
+    // nome sugerido do arquivo = título da página no momento da impressão
+    const tituloOriginal = document.title;
+    document.title = nomeArquivo(rel, f, "pdf").replace(/\.pdf$/, "");
+    const restaurar = () => {
+      document.title = tituloOriginal;
+      window.removeEventListener("afterprint", restaurar);
+    };
+    window.addEventListener("afterprint", restaurar);
+
+    // espera o logo carregar para ele sair no PDF
+    const logo = doc.querySelector("img");
+    if (logo && !logo.complete)
+      await new Promise((ok) => {
+        logo.onload = logo.onerror = ok;
+        setTimeout(ok, 1500);
+      });
+    window.print();
   }
 
   // ---------- Excel (.xlsx) ----------
