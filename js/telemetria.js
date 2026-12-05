@@ -303,7 +303,7 @@
     }
   }
 
-  // última posição GPS: a mesma do mapa da Visão Geral (/js/manifestos.js)
+  // última posição GPS: a mesma do mapa da Visão Geral (js/manifestos.js)
   const FROTA_GPS = window.VelozManifestos && window.VelozManifestos.frota;
   if (FROTA_GPS && !MODO_REAL)
     FROTA.forEach((v) => {
@@ -347,7 +347,7 @@
   function linkRastreio(v) {
     const dados = window.VelozManifestos;
     const m = dados && dados.buscar(v.cte);
-    return m ? `/rastreio.html?codigo=${encodeURIComponent(dados.codigo(m))}&de=telemetria` : null;
+    return m ? `rastreio.html?codigo=${encodeURIComponent(dados.codigo(m))}&de=telemetria` : null;
   }
 
   /* ---------------- estado ---------------- */
@@ -903,7 +903,7 @@
     fecharConfirmacao();
     if (MODO_REAL && atual.cte) {
       // registro real: abre "Registrar ocorrência" em Manifestos já com a carga deste veículo
-      location.href = `/portal-manifestos.html?ocorrencia=${encodeURIComponent(atual.cte)}`;
+      location.href = `portal-manifestos.html?ocorrencia=${encodeURIComponent(atual.cte)}`;
       return;
     }
     avisar("Ocorrência reportada", `A Torre de Controle recebeu seu aviso sobre ${atual.placa} e retorna em até 10 minutos.`);

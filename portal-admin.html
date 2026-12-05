@@ -8,23 +8,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
   <!-- estrutura do portal (menu lateral, topo, cartões) -->
-  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="css/portal.css">
   <!-- mesmos componentes das outras telas: cabeçalho e abas (faturas), tabela e janelas (gestão) -->
-  <link rel="stylesheet" href="/css/faturas.css">
-  <link rel="stylesheet" href="/css/gestao.css">
+  <link rel="stylesheet" href="css/faturas.css">
+  <link rel="stylesheet" href="css/gestao.css">
   <!-- só desta tela (prefixo ad-) -->
-  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="css/admin.css">
   <!-- só o ADMIN abre esta tela (sem login → login; sem ser admin → visão geral).
        Quem protege os dados de verdade é o banco (funções admin_… e regras RLS). -->
   <script>
     try {
       var s = JSON.parse(sessionStorage.getItem("velozlog:sessao") || "null");
-      if (!s) location.replace("/login.html");
-      else if (!s.perfil || s.perfil.papel !== "admin") location.replace("/portal.html");
-    } catch (e) { location.replace("/login.html"); }
+      if (!s) location.replace("login.html");
+      else if (!s.perfil || s.perfil.papel !== "admin") location.replace("portal.html");
+    } catch (e) { location.replace("login.html"); }
   </script>
 </head>
 
@@ -268,18 +268,18 @@
   <!-- relatório em PDF (só aparece na impressão — mesmo padrão da proposta da cotação) -->
   <section id="relatorio-print" class="pp" aria-hidden="true"></section>
 
-  <script src="/js/whatsapp.js"></script>
-  <script src="/js/layout.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/layout.js"></script>
   <!-- banco (Supabase): logado, os dados do portal vêm dele -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-  <script src="/js/banco.js"></script>
+  <script src="js/banco.js"></script>
   <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
-  <script src="/js/precos.js"></script>
-  <script src="/js/manifestos.js"></script>
-  <script src="/js/portal-base.js"></script>
-  <script src="/js/relatorios.js"></script>
-  <script src="/js/admin.js"></script>
-  <script src="/js/admin-api.js"></script>
+  <script src="js/precos.js"></script>
+  <script src="js/manifestos.js"></script>
+  <script src="js/portal-base.js"></script>
+  <script src="js/relatorios.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/admin-api.js"></script>
 </body>
 
 </html>

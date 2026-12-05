@@ -2,8 +2,8 @@
   <div class="rodape-topo">
 
     <div class="rodape-marca">
-      <a class="logo" href="/index.html" aria-label="VelozLog – página inicial">
-        <img src="/img/logo.svg" alt="Logo VelozLog">
+      <a class="logo" href="index.html" aria-label="VelozLog – página inicial">
+        <img src="img/logo.svg" alt="Logo VelozLog">
       </a>
       <p>Líder em soluções de transporte fracionado, carga dedicada e logística expressa interligando as principais capitais e polos industriais do país com máxima segurança e pontualidade.</p>
       <ul class="rodape-selos">
@@ -16,12 +16,12 @@
     <nav class="rodape-coluna" aria-label="Navegação do rodapé">
       <h3>Navegação</h3>
       <ul>
-        <li><a href="/index.html">Início</a></li>
-        <li><a href="/index.html#servicos">Serviços</a></li>
-        <li><a href="/index.html#rastreamento">Rastreamento</a></li>
-        <li><a href="/index.html#cotacao">Cotação de Frete</a></li>
-        <li><a href="/sobre.html">Sobre Nós</a></li>
-        <li><a href="/index.html#contato">Contato e Filiais</a></li>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="index.html#servicos">Serviços</a></li>
+        <li><a href="index.html#rastreamento">Rastreamento</a></li>
+        <li><a href="index.html#cotacao">Cotação de Frete</a></li>
+        <li><a href="sobre.html">Sobre Nós</a></li>
+        <li><a href="index.html#contato">Contato e Filiais</a></li>
       </ul>
     </nav>
 
@@ -29,11 +29,11 @@
       <h3>Serviços de Carga</h3>
       <ul>
         <!-- os mesmos 4 serviços dos cards da página inicial -->
-        <li><a href="/index.html#servicos">Carga Fechada (Lotação)</a></li>
-        <li><a href="/index.html#servicos">Carga Fracionada</a></li>
-        <li><a href="/index.html#servicos">Express (Same / Next-Day)</a></li>
-        <li><a href="/index.html#servicos">Logística Reversa</a></li>
-        <li><a href="/tabela-precos.html">Tabela de Preços Referencial</a></li>
+        <li><a href="index.html#servicos">Carga Fechada (Lotação)</a></li>
+        <li><a href="index.html#servicos">Carga Fracionada</a></li>
+        <li><a href="index.html#servicos">Express (Same / Next-Day)</a></li>
+        <li><a href="index.html#servicos">Logística Reversa</a></li>
+        <li><a href="tabela-precos.html">Tabela de Preços Referencial</a></li>
       </ul>
     </nav>
 

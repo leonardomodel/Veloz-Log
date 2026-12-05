@@ -2,7 +2,7 @@
    • CNPJ ou e-mail: o CNPJ ganha máscara automática e tem os dígitos verificadores conferidos
    • Senha: botão do "olho" mostra/oculta
    • "Lembrar este terminal": guarda SÓ o CNPJ/e-mail neste navegador (nunca a senha)
-   • Autenticação pelo Supabase (/js/banco.js): e-mail + senha, só com perfil ativo.
+   • Autenticação pelo Supabase (js/banco.js): e-mail + senha, só com perfil ativo.
      Sem o banco disponível, o login não abre o portal (falha fechado). */
 (() => {
   "use strict";
@@ -167,7 +167,7 @@
   } catch {
     /* ignora */
   }
-  const PAGINA_PORTAL = "/portal.html";
+  const PAGINA_PORTAL = "portal.html";
 
   async function autenticar(login, chave) {
     if (!DB.configurado) return { liberado: false, motivo: "rede" };

@@ -2,7 +2,7 @@
    • "Registrar Ocorrência" (botão do cartão abaixo da tabela ou link do aviso no topo) abre a janela;
      (no cartão do topo, a busca por uma coleta também oferece "Registrar ocorrência")
    • tipo, quando foi constatada, volumes afetados, descrição, contato e fotos (até 5)
-   • gera o protocolo OCR-ANO-NNNN, guarda neste navegador (/js/manifestos.js) e:
+   • gera o protocolo OCR-ANO-NNNN, guarda neste navegador (js/manifestos.js) e:
        – lista no cartão "Ocorrências Registradas"
        – marca a linha da carga na tabela (etiqueta com o protocolo)
        – aparece no histórico da página de rastreio da carga
@@ -404,7 +404,7 @@
   mostrarLista();
 
   // clicar (ou Enter) numa ocorrência: põe o protocolo na busca → o cartão do topo
-  // mostra a ocorrência com os botões Tratar, Rastrear e Acompanhar (/js/gestao.js)
+  // mostra a ocorrência com os botões Tratar, Rastrear e Acompanhar (js/gestao.js)
   function verNoTopo(protocolo) {
     const busca = $("#gs-busca");
     if (!busca) return;

@@ -4,7 +4,7 @@
    • faturas: busca (nº fatura, boleto, CT-e ou NF-e), ciclo, status e páginas de 5
    • janela única (<dialog>) para boleto DDA, quitação, espelho da fatura, canhoto e JSON
    • canhotos: ilustração em HTML; para usar a foto real, preencha "foto" em CANHOTOS
-     (ex.: foto: "/img/canhotos/8402.jpg")
+     (ex.: foto: "img/canhotos/8402.jpg")
    Quando houver API, troque FATURAS e CANHOTOS pela resposta do servidor. */
 (() => {
   "use strict";
@@ -118,7 +118,7 @@
     f.lista = lista;
   });
 
-  // canhotos = as entregas com comprovante (POD) da base única do portal (/js/manifestos.js):
+  // canhotos = as entregas com comprovante (POD) da base única do portal (js/manifestos.js):
   // os mesmos que aparecem em "Manifestos & CTEs" como "Entregue c/ POD"
   const CANHOTOS = manifestos
     .filter((m) => m.status === "entregue" && m.pod)
@@ -571,7 +571,7 @@
     $("#fa-edi-linhas").innerHTML =
       lista
         .map((c) => {
-          const link = c.manifesto && dados ? `/rastreio.html?codigo=${encodeURIComponent(dados.codigo(c.manifesto))}&de=faturas` : null;
+          const link = c.manifesto && dados ? `rastreio.html?codigo=${encodeURIComponent(dados.codigo(c.manifesto))}&de=faturas` : null;
           const rotulo = c.manifesto && dados ? dados.codigo(c.manifesto) : `CT-e ${c.cte}`;
           return `<tr>
             <td>${link ? `<a class="fa-link fa-mono" href="${link}">${esc(rotulo)}</a>` : `<span class="fa-mono">${esc(rotulo)}</span>`}</td>
@@ -647,7 +647,7 @@
 
   const cabecalhoDoc = (titulo, sub) => `
     <div class="fa-doc-cabeca">
-      <div class="fa-doc-marca"><img src="/img/icon.svg" alt="" width="30" height="32"><span><b>Veloz<em>Log</em></b><small>Transportes B2B</small></span></div>
+      <div class="fa-doc-marca"><img src="img/icon.svg" alt="" width="30" height="32"><span><b>Veloz<em>Log</em></b><small>Transportes B2B</small></span></div>
       <div class="fa-doc-titulo"><strong>${esc(titulo)}</strong><small>${esc(sub)}</small></div>
     </div>`;
 

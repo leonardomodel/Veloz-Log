@@ -502,15 +502,15 @@
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>',
   };
 
-  // coletas: mesma lista do rastreio (/js/manifestos.js) — o protocolo COL-… também
+  // coletas: mesma lista do rastreio (js/manifestos.js) — o protocolo COL-… também
   // pode ser consultado em "Rastrear Pedido" (home) e na página de rastreio.
   // As confirmadas neste navegador entram no início (ver "início", mais abaixo).
-  const rastreioDe = (protocolo) => `/rastreio.html?codigo=${encodeURIComponent(protocolo)}&de=coleta`;
+  const rastreioDe = (protocolo) => `rastreio.html?codigo=${encodeURIComponent(protocolo)}&de=coleta`;
   const ACAO_POR_STATUS = {
     alocacao: (c) => ({ texto: "Acompanhar", href: rastreioDe(c.protocolo) }),
     caminho: (c) => ({ texto: "Acompanhar", href: rastreioDe(c.protocolo) }),
-    hub: () => ({ texto: "Ver CTE", href: "/portal-manifestos.html" }),
-    concluido: () => ({ texto: "Comprovante", href: "/portal-manifestos.html" }),
+    hub: () => ({ texto: "Ver CTE", href: "portal-manifestos.html" }),
+    concluido: () => ({ texto: "Comprovante", href: "portal-manifestos.html" }),
   };
   const comAcao = (c) => ({ ...c, acao: (ACAO_POR_STATUS[c.status] || ACAO_POR_STATUS.alocacao)(c) });
   const historico = (window.VelozManifestos ? window.VelozManifestos.coletas() : [])

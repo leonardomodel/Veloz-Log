@@ -154,7 +154,7 @@
   </style>
 
   <header class="tp-topo">
-    <img src="/img/logo.svg" alt="VelozLog Transportes &amp; Logística">
+    <img src="img/logo.svg" alt="VelozLog Transportes &amp; Logística">
     <div class="tp-doc">
       <h1>Tabela de Preços Referencial</h1>
       <p>Vigência: ${h.mes} · Emitida em ${h.data}</p>
@@ -294,7 +294,7 @@
       } catch (erro) {
         console.error("tabela-precos.js: não gerou o PDF", erro);
         // sem internet para a biblioteca de PDF: abre a página da tabela para imprimir
-        location.href = "/tabela-precos.html";
+        location.href = "tabela-precos.html";
       } finally {
         botao.removeAttribute("aria-busy");
         if (rotulo) rotulo.textContent = textoOriginal;

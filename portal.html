@@ -9,15 +9,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <!-- Base do site (fonte, cores, transição entre páginas) -->
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
   <!-- CSS só do portal (prefixo pt-) -->
-  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="css/portal.css">
   <!-- sem sessão (não passou pelo login): volta para o login antes de desenhar a página -->
   <script>
     try {
-      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("/login.html");
+      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("login.html");
     } catch (e) { /* sem sessionStorage: segue */ }
   </script>
 </head>
@@ -139,7 +139,7 @@
 
         <!-- ===== AÇÕES RÁPIDAS ===== -->
         <section class="pt-acoes" aria-label="Ações rápidas">
-          <a class="pt-acao pt-acao-destaque" href="/portal-coleta.html">
+          <a class="pt-acao pt-acao-destaque" href="portal-coleta.html">
             <span class="pt-acao-icone">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></svg>
             </span>
@@ -149,7 +149,7 @@
             </span>
             <svg class="pt-acao-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </a>
-          <a class="pt-acao" href="/frete.html?editar=1&amp;portal=1">
+          <a class="pt-acao" href="frete.html?editar=1&amp;portal=1">
             <span class="pt-acao-icone">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2" /></svg>
             </span>
@@ -159,7 +159,7 @@
             </span>
             <svg class="pt-acao-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </a>
-          <a class="pt-acao" href="/portal-coleta.html#cl-secao-2">
+          <a class="pt-acao" href="portal-coleta.html#cl-secao-2">
             <span class="pt-acao-icone">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" /></svg>
             </span>
@@ -169,7 +169,7 @@
             </span>
             <svg class="pt-acao-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </a>
-          <a class="pt-acao" href="/portal-faturas.html">
+          <a class="pt-acao" href="portal-faturas.html">
             <span class="pt-acao-icone">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5M12 15V3" /></svg>
             </span>
@@ -192,7 +192,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
                 <input type="search" id="pt-busca" placeholder="Filtrar Rastreio, CTe, NF-e ou Cidade..." aria-label="Filtrar por código de rastreio, CT-e, NF-e ou cidade">
               </label>
-              <!-- FILTROS (/js/portal.js): abre o painel logo abaixo do botão -->
+              <!-- FILTROS (js/portal.js): abre o painel logo abaixo do botão -->
               <div class="pt-filtros-caixa">
                 <button type="button" class="pt-filtro" id="pt-filtro-botao" aria-label="Filtros" aria-haspopup="true" aria-expanded="false" aria-controls="pt-filtros">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
@@ -264,7 +264,7 @@
           <div class="pt-coluna">
 
             <!-- corredor sul-sudeste -->
-            <!-- CARROSSEL DE CORREDORES (/js/portal.js): troca sozinho a cada 8 s,
+            <!-- CARROSSEL DE CORREDORES (js/portal.js): troca sozinho a cada 8 s,
                  para ao passar o mouse; setas e bolinhas trocam na hora -->
             <section class="pt-cartao pt-corredor" aria-labelledby="pt-corredor-titulo" aria-roledescription="carrossel">
               <header class="pt-corredor-topo">
@@ -350,7 +350,7 @@
             <p>VUC Sider placa PL-9921 com o motorista Edson Carvalho a caminho da portaria. Previsão de carregamento 15:30.</p>
           </div>
           <div class="pt-aviso-botoes">
-            <a class="pt-botao-claro" href="/portal-coleta.html#cl-historico">Acompanhar Coleta</a>
+            <a class="pt-botao-claro" href="portal-coleta.html#cl-historico">Acompanhar Coleta</a>
             <button type="button" class="pt-botao-escuro" id="pt-autorizar-doca">Autorizar Doca</button>
           </div>
         </section>
@@ -360,17 +360,17 @@
   </div>
 
 
-  <script src="/js/whatsapp.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/leaflet.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/leaflet.js"></script>
   <!-- banco (Supabase): logado, os dados do portal vêm dele -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-  <script src="/js/banco.js"></script>
+  <script src="js/banco.js"></script>
   <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
-  <script src="/js/precos.js"></script>
-  <script src="/js/manifestos.js"></script>
-  <script src="/js/portal-base.js"></script>
-  <script src="/js/portal.js"></script>
+  <script src="js/precos.js"></script>
+  <script src="js/manifestos.js"></script>
+  <script src="js/portal-base.js"></script>
+  <script src="js/portal.js"></script>
 </body>
 
 </html>

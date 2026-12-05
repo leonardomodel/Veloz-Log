@@ -8,16 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
   <!-- estrutura do portal (menu lateral, topo, cartões) -->
-  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="css/portal.css">
   <!-- só desta tela (prefixo gs-) -->
-  <link rel="stylesheet" href="/css/gestao.css">
+  <link rel="stylesheet" href="css/gestao.css">
   <!-- sem sessão (não passou pelo login): volta para o login antes de desenhar a página -->
   <script>
     try {
-      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("/login.html");
+      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("login.html");
     } catch (e) { /* sem sessionStorage: segue */ }
   </script>
 </head>
@@ -44,7 +44,7 @@
             </span>
             <h1>Gestão de Envios, Cargas e Comprovantes</h1>
             <p>Monitoramento ativo de despachos, telemetria veicular e custódia digital de canhotos (POD).</p>
-            <!-- aviso: aqui também se registram ocorrências (/js/ocorrencias.js) -->
+            <!-- aviso: aqui também se registram ocorrências (js/ocorrencias.js) -->
             <p class="gs-oc-aviso">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h0" /></svg>
               <span>
@@ -137,10 +137,10 @@
         </section>
 
         <!-- ===== BUSCA POR PROTOCOLO DE COLETA (COL-…) =====
-             no lugar da tabela de manifestos: coleta ainda não tem CT-e (/js/gestao.js) -->
+             no lugar da tabela de manifestos: coleta ainda não tem CT-e (js/gestao.js) -->
         <section class="pt-cartao gs-coleta-cartao" id="gs-coleta-resultado" aria-live="polite" hidden></section>
 
-        <!-- ===== OCORRÊNCIAS REGISTRADAS PELO CLIENTE (/js/ocorrencias.js) ===== -->
+        <!-- ===== OCORRÊNCIAS REGISTRADAS PELO CLIENTE (js/ocorrencias.js) ===== -->
         <section class="pt-cartao gs-oc-cartao" id="gs-ocorrencias" aria-labelledby="gs-oc-titulo">
           <header class="gs-oc-topo">
             <div>
@@ -516,20 +516,20 @@
     </footer>
   </aside>
 
-  <script src="/js/whatsapp.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/leaflet.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/leaflet.js"></script>
   <!-- banco (Supabase): logado, os dados do portal vêm dele -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-  <script src="/js/banco.js"></script>
+  <script src="js/banco.js"></script>
   <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
-  <script src="/js/precos.js"></script>
-  <script src="/js/manifestos.js"></script>
-  <script src="/js/portal-base.js"></script>
-  <script src="/js/gestao.js"></script>
-  <script src="/js/ocorrencias.js"></script>
+  <script src="js/precos.js"></script>
+  <script src="js/manifestos.js"></script>
+  <script src="js/portal-base.js"></script>
+  <script src="js/gestao.js"></script>
+  <script src="js/ocorrencias.js"></script>
   <!-- andamento das cargas: "Lançar ocorrência" (só equipe VelozLog) -->
-  <script src="/js/andamentos.js"></script>
+  <script src="js/andamentos.js"></script>
 </body>
 
 </html>

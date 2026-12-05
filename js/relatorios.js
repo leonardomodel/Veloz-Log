@@ -489,7 +489,7 @@
       : "";
     return `
       <header class="pp-topo">
-        <img src="/img/logo.svg" alt="VelozLog Transportes &amp; Logística">
+        <img src="img/logo.svg" alt="VelozLog Transportes &amp; Logística">
         <div class="pp-doc">
           <h1>${esc(rel.titulo)}</h1>
           <div class="pp-num">${esc(rel.periodo ? `${data(f.de)} a ${data(f.ate)}` : "Cadastro atual")}</div>

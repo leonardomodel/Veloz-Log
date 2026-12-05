@@ -5,9 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VelozLog | Cotação De Frete</title>
-  <link rel="icon" href="/img/icon.svg">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/frete.css">
+  <link rel="icon" href="img/icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/frete.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@
       </div>
       <div class="fr-status-acoes">
         <!-- só no modo portal ("Simular Frete B2B" da Área do Cliente) -->
-        <a class="fr-link" href="/portal.html" id="btn-voltar-portal" hidden>← Voltar ao Portal</a>
+        <a class="fr-link" href="portal.html" id="btn-voltar-portal" hidden>← Voltar ao Portal</a>
         <button type="button" class="fr-link" id="btn-editar">Editar Parâmetros da Carga</button>
         <button type="button" class="fr-link" id="btn-compartilhar">Compartilhar</button>
       </div>
@@ -277,8 +277,8 @@
             <p>Código de rastreio <b id="fr-pedido-protocolo">—</b> • <span id="fr-pedido-resumo"></span></p>
             <p class="fr-pedido-nota">A Torre de Controle já está alocando o veículo para a coleta.</p>
             <div class="fr-pedido-acoes">
-              <a class="fr-btn fr-btn-laranja" id="fr-pedido-rastreio" href="/portal-coleta.html">Acompanhar Pedido</a>
-              <a class="fr-btn fr-btn-contorno" href="/frete.html?editar=1&amp;portal=1">Nova Simulação</a>
+              <a class="fr-btn fr-btn-laranja" id="fr-pedido-rastreio" href="portal-coleta.html">Acompanhar Pedido</a>
+              <a class="fr-btn fr-btn-contorno" href="frete.html?editar=1&amp;portal=1">Nova Simulação</a>
             </div>
           </div>
           <button type="button" class="fr-btn fr-btn-azul fr-btn-grande" id="btn-pdf">Baixar Proposta Comercial em PDF</button>
@@ -317,7 +317,7 @@
       <div class="fr-estrutura-cards">
         <article class="fr-card-op">
           <figure class="fr-card-op-img">
-            <img src="/img/frota-rastreada.jpg" alt="Centro de distribuição VelozLog em São Paulo" loading="lazy">
+            <img src="img/frota-rastreada.jpg" alt="Centro de distribuição VelozLog em São Paulo" loading="lazy">
             <figcaption>Centro de Distribuição SP</figcaption>
           </figure>
           <h3>Frota 100% Rastreada</h3>
@@ -326,7 +326,7 @@
 
         <article class="fr-card-op">
           <figure class="fr-card-op-img">
-            <img src="/img/conferencia.jpg" alt="Conferência de cargas no cross-docking" loading="lazy">
+            <img src="img/conferencia.jpg" alt="Conferência de cargas no cross-docking" loading="lazy">
             <figcaption>Cross-Docking 4.0</figcaption>
           </figure>
           <h3>Conferência por Dimensão</h3>
@@ -335,7 +335,7 @@
 
         <article class="fr-card-op">
           <figure class="fr-card-op-img">
-            <img src="/img/baixa-instantanea.jpg" alt="Comprovante de entrega digital em tablet" loading="lazy">
+            <img src="img/baixa-instantanea.jpg" alt="Comprovante de entrega digital em tablet" loading="lazy">
             <figcaption>POD Digital</figcaption>
           </figure>
           <h3>Baixa Instantânea</h3>
@@ -571,17 +571,17 @@
   <!-- documento que vira o PDF (só aparece na impressão) -->
   <section id="proposta-print" class="pp" aria-hidden="true"></section>
 
-  <script src="/js/layout.js"></script>
-  <script src="/js/leaflet.js"></script>
-  <script src="/js/mapa.js"></script>
-  <script src="/js/precos.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/leaflet.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/precos.js"></script>
   <!-- registro do pedido de entrega no modo portal (código VLZ) -->
   <!-- banco (Supabase): logado, os dados do portal vêm dele -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-  <script src="/js/banco.js"></script>
-  <script src="/js/manifestos.js"></script>
-  <script src="/js/whatsapp.js"></script>
-  <script src="/js/frete.js"></script>
+  <script src="js/banco.js"></script>
+  <script src="js/manifestos.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/frete.js"></script>
 </body>
 
 </html>

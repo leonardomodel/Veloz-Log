@@ -21,7 +21,7 @@
         </span>
       </button>
       <div class="pt-conta-menu" id="pt-conta-menu" hidden>
-        <a href="/index.html">Ir para o site</a>
+        <a href="index.html">Ir para o site</a>
         <button type="button" id="pt-minha-senha">Alterar minha senha</button>
         <button type="button" id="pt-sair">Sair do portal</button>
       </div>

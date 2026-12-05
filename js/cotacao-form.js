@@ -211,7 +211,7 @@
       const op = c.tipo.options ? c.tipo.options[c.tipo.selectedIndex] : null;
       q.set("t", tipoDoTexto(op ? op.textContent : c.tipo.value));
     }
-    const destino = "/frete.html?" + q.toString();
+    const destino = "frete.html?" + q.toString();
     // com transição suave entre páginas (layout.js); sem ele, vai direto
     if (window.VelozLayout) window.VelozLayout.irPara(destino);
     else location.href = destino;

@@ -82,7 +82,7 @@
       <td><span class="pt-modalidade">${esc(m.mod)}</span></td>
       <td><span class="pt-status pt-status-${m.status}">${ICONE_STATUS[m.status]}${esc(m.rotulo)}</span></td>
       <td class="pt-eta${m.hoje ? " hoje" : ""}"><strong>${esc(m.eta)}</strong><small>${esc(m.obs)}</small></td>
-      <td><a class="pt-rastrear" href="/rastreio.html?codigo=${encodeURIComponent(codigoDe(m))}&de=portal" aria-label="Rastrear ${codigo}" title="Rastrear ${codigo}">${ICONE_ALVO}</a></td>
+      <td><a class="pt-rastrear" href="rastreio.html?codigo=${encodeURIComponent(codigoDe(m))}&de=portal" aria-label="Rastrear ${codigo}" title="Rastrear ${codigo}">${ICONE_ALVO}</a></td>
     </tr>`;
   }
 
@@ -271,8 +271,8 @@
   document.querySelectorAll("[data-ano-vencimento]").forEach((el) => (el.textContent = `28/11/${ANO}`));
   document.querySelectorAll("[data-protocolo-aviso]").forEach((el) => (el.textContent = `COL-${ANO}-8841`));
   // "Acompanhar Coleta": abre o rastreio da coleta (o protocolo COL-… é rastreável)
-  document.querySelectorAll('a[href="/portal-coleta.html#cl-historico"]').forEach((a) => {
-    a.href = `/rastreio.html?codigo=COL-${ANO}-8841&de=portal`;
+  document.querySelectorAll('a[href="portal-coleta.html#cl-historico"]').forEach((a) => {
+    a.href = `rastreio.html?codigo=COL-${ANO}-8841&de=portal`;
   });
 
   /* ---------- autorizar a entrada do motorista na doca da planta ---------- */

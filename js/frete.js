@@ -620,7 +620,7 @@
 
     $("#proposta-print").innerHTML = `
       <header class="pp-topo">
-        <img src="/img/logo.svg" alt="VelozLog Transportes &amp; Logística">
+        <img src="img/logo.svg" alt="VelozLog Transportes &amp; Logística">
         <div class="pp-doc">
           <h1>Proposta Comercial de Frete</h1>
           <div class="pp-num">Cotação ${esc(d.numero)}</div>
@@ -829,7 +829,7 @@
     await new Promise((ok) => {
       const img = new Image();
       img.onload = img.onerror = ok;
-      img.src = "/img/logo.svg";
+      img.src = "img/logo.svg";
       setTimeout(ok, 1500);
     });
 
@@ -1010,7 +1010,7 @@
   async function logoPng() {
     try {
       const img = new Image();
-      img.src = "/img/logo.svg";
+      img.src = "img/logo.svg";
       await img.decode();
       const largura = 322; // 2x do tamanho exibido, para ficar nítido
       const altura = Math.round((largura * 50) / 161);
@@ -1994,7 +1994,7 @@
         botaoEditar.hidden = true;
         $("#fr-pedido-protocolo").textContent = codigo;
         $("#fr-pedido-resumo").textContent = `${e.nome} • ${brl(e.t.final)}`;
-        $("#fr-pedido-rastreio").href = `/rastreio.html?codigo=${encodeURIComponent(codigo)}`;
+        $("#fr-pedido-rastreio").href = `rastreio.html?codigo=${encodeURIComponent(codigo)}`;
         const caixa = $("#fr-pedido");
         caixa.hidden = false;
         caixa.scrollIntoView({ behavior: "smooth", block: "center" });

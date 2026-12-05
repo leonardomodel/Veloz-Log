@@ -132,7 +132,7 @@ select:focus-visible {
       rgba(248, 249, 255, 0.1) 65%,
       rgba(248, 249, 255, 0.95) 100%
     ),
-    url("/img/galpao.jpg") center / cover no-repeat;
+    url("../img/galpao.jpg") center / cover no-repeat;
 }
 
 .cotacao-container {
@@ -1139,7 +1139,9 @@ main > .hero {
   justify-content: space-between;
 }
 
-/* o desenho do ícone: o arquivo SVG vira um "molde" e a cor vem do CSS */
+/* o desenho do ícone: o arquivo SVG vira um "molde" e a cor vem do CSS.
+   ATENÇÃO: a url() da variável --icone conta a partir DESTE arquivo (pasta css/),
+   não da página. No HTML use  style="--icone: url('../img/arquivo.svg')"  */
 .icone-mask {
   width: 44px;
   height: 44px;
@@ -1822,7 +1824,7 @@ main > .hero {
   color: var(--cor-texto);
 }
 
-/* ---------- CARROSSEL DE DEPOIMENTOS (/js/depoimentos.js) ---------- */
+/* ---------- CARROSSEL DE DEPOIMENTOS (js/depoimentos.js) ---------- */
 .depoimentos-carrossel {
   --depo-gap: 24px;
   --depo-por-vez: 2; /* cards visíveis ao mesmo tempo */

@@ -8,16 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
   <!-- estrutura do portal (menu lateral, topo, cartões) -->
-  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="css/portal.css">
   <!-- só desta tela (prefixo tl-) -->
-  <link rel="stylesheet" href="/css/telemetria.css">
+  <link rel="stylesheet" href="css/telemetria.css">
   <!-- sem sessão (não passou pelo login): volta para o login antes de desenhar a página -->
   <script>
     try {
-      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("/login.html");
+      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("login.html");
     } catch (e) { /* sem sessionStorage: segue */ }
   </script>
 </head>
@@ -302,7 +302,7 @@
     </div>
   </div>
 
-  <!-- ===================== JANELA: HISTÓRICO DO VEÍCULO (/js/telemetria.js) =====================
+  <!-- ===================== JANELA: HISTÓRICO DO VEÍCULO (js/telemetria.js) =====================
        aberta pelos três pontinhos do painel do veículo -->
   <dialog class="tl-hist" id="tl-hist" aria-labelledby="tl-hist-titulo">
     <header class="tl-hist-topo">
@@ -355,17 +355,17 @@
     </footer>
   </dialog>
 
-  <script src="/js/whatsapp.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/leaflet.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/leaflet.js"></script>
   <!-- banco (Supabase): logado, os dados do portal vêm dele -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-  <script src="/js/banco.js"></script>
+  <script src="js/banco.js"></script>
   <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
-  <script src="/js/precos.js"></script>
-  <script src="/js/manifestos.js"></script>
-  <script src="/js/portal-base.js"></script>
-  <script src="/js/telemetria.js"></script>
+  <script src="js/precos.js"></script>
+  <script src="js/manifestos.js"></script>
+  <script src="js/portal-base.js"></script>
+  <script src="js/telemetria.js"></script>
 </body>
 
 </html>

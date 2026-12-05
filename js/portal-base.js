@@ -62,7 +62,7 @@
         } catch {
           /* ignora */
         }
-        location.href = "/login.html";
+        location.href = "login.html";
       };
       // encerra a sessão TAMBÉM no servidor (o token deixa de valer na hora), com limite de espera
       const DBs = window.VelozDB;
@@ -89,7 +89,7 @@
 
   /* =========================================================
      CENTRAL DE NOTIFICAÇÕES (sino do topo, em todas as telas do portal)
-     Os avisos são montados a partir dos dados do portal (/js/manifestos.js):
+     Os avisos são montados a partir dos dados do portal (js/manifestos.js):
      ocorrências tratadas, saídas para entrega, ocorrências da operação, entregas com
      comprovante, coleta a caminho, fatura a vencer e alerta da telemetria.
      "Lida" fica guardado neste navegador. Clicar leva à tela certa.
@@ -157,7 +157,7 @@
         titulo: ult ? `Ocorrência ${o.protocolo} atualizada` : `Ocorrência ${o.protocolo} registrada`,
         texto: `${o.codigo} • ${o.status}${ult && ult.obs ? ` — ${ult.obs}` : ` — ${o.tipo}`}`,
         ts: ult ? ult.ts : o.criada,
-        href: `/portal-manifestos.html?busca=${encodeURIComponent(o.protocolo)}`,
+        href: `portal-manifestos.html?busca=${encodeURIComponent(o.protocolo)}`,
       });
     });
 
@@ -172,7 +172,7 @@
           titulo: `${D.codigo(m)} saiu para entrega`,
           texto: `${m.cidade}/${m.uf} • previsão ${String(m.eta).toLowerCase()}`,
           ts: hojeAs(7, 30) - i * 9 * 60000,
-          href: `/rastreio.html?codigo=${encodeURIComponent(D.codigo(m))}&de=portal`,
+          href: `rastreio.html?codigo=${encodeURIComponent(D.codigo(m))}&de=portal`,
         }),
       );
     cargas
@@ -184,7 +184,7 @@
           titulo: `Ocorrência na entrega: ${D.codigo(m)}`,
           texto: `${m.rotulo} • ${m.prev}`,
           ts: hojeAs(9, 10) - i * 47 * 60000,
-          href: `/rastreio.html?codigo=${encodeURIComponent(D.codigo(m))}&de=portal`,
+          href: `rastreio.html?codigo=${encodeURIComponent(D.codigo(m))}&de=portal`,
         }),
       );
     // entregas com comprovante dos últimos 3 dias
@@ -201,7 +201,7 @@
           titulo: `${D.codigo(m)} entregue`,
           texto: `Recebido por ${m.pod.recebedor} • comprovante (POD) disponível`,
           ts,
-          href: `/portal-manifestos.html?pod=${encodeURIComponent(D.codigo(m))}`,
+          href: `portal-manifestos.html?pod=${encodeURIComponent(D.codigo(m))}`,
         });
       });
 
@@ -215,7 +215,7 @@
           titulo: `Coleta ${c.protocolo}: motorista a caminho`,
           texto: `${c.veiculo} • ${c.origem}`,
           ts: Math.min(c.criada + 50 * 60000, agora - 2 * 60000),
-          href: `/rastreio.html?codigo=${encodeURIComponent(c.protocolo)}&de=portal`,
+          href: `rastreio.html?codigo=${encodeURIComponent(c.protocolo)}&de=portal`,
         }),
       );
 
@@ -227,7 +227,7 @@
       titulo: `Fatura #FAT-${ano}-1102 a vencer`,
       texto: `R$ 42.850,00 • vencimento 28/11 via DDA`,
       ts: hojeAs(6, 0),
-      href: "/portal-faturas.html",
+      href: "portal-faturas.html",
     });
     const alerta = (D.frota || []).find((v) => v.alerta);
     if (alerta)
@@ -237,7 +237,7 @@
         titulo: `Alerta de rota: ${alerta.placa}`,
         texto: "BR-116 • tráfego lento na altura de Registro (SP)",
         ts: agora - 12 * 60000,
-        href: "/portal-telemetria.html",
+        href: "portal-telemetria.html",
       });
 
     return lista.sort((a, b) => b.ts - a.ts).slice(0, 15);
@@ -523,7 +523,7 @@
     }
     const botao = document.getElementById("pt-sair");
     if (botao) botao.click();
-    else location.href = "/login.html";
+    else location.href = "login.html";
   }
 
   window.VelozPortal = { avisar, esc };

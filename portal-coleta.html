@@ -8,16 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
   <!-- estrutura do portal (menu lateral, topo, cartões) -->
-  <link rel="stylesheet" href="/css/portal.css">
+  <link rel="stylesheet" href="css/portal.css">
   <!-- só desta tela (prefixo cl-) -->
-  <link rel="stylesheet" href="/css/coleta.css">
+  <link rel="stylesheet" href="css/coleta.css">
   <!-- sem sessão (não passou pelo login): volta para o login antes de desenhar a página -->
   <script>
     try {
-      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("/login.html");
+      if (!sessionStorage.getItem("velozlog:sessao")) location.replace("login.html");
     } catch (e) { /* sem sessionStorage: segue */ }
   </script>
 </head>
@@ -376,7 +376,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>
               Histórico Recente de Solicitações
             </h2>
-            <a href="/portal-manifestos.html" class="cl-ver-todos">
+            <a href="portal-manifestos.html" class="cl-ver-todos">
               Ver todos os manifestos emitidos
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </a>
@@ -403,16 +403,16 @@
     </div>
   </div>
 
-  <script src="/js/whatsapp.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/portal-base.js"></script>
+  <script src="js/whatsapp.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/portal-base.js"></script>
   <!-- banco (Supabase): logado, os dados do portal vêm dele -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
-  <script src="/js/banco.js"></script>
+  <script src="js/banco.js"></script>
   <!-- prazos do calculador de frete (previsão de entrega no rastreio) -->
-  <script src="/js/precos.js"></script>
-  <script src="/js/manifestos.js"></script>
-  <script src="/js/coleta.js"></script>
+  <script src="js/precos.js"></script>
+  <script src="js/manifestos.js"></script>
+  <script src="js/coleta.js"></script>
 </body>
 
 </html>

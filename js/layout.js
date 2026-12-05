@@ -14,7 +14,7 @@
   const reduzMovimento = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // "/" e "/index.html" são a mesma página
+  // "/" e "index.html" são a mesma página
   const caminho = (p) => p.replace(/\/index\.html$/, "/");
   const mesmaPagina = (url) =>
     url.origin === location.origin &&
@@ -55,7 +55,7 @@
   }
 
   async function buscarPartial(nome) {
-    const resposta = await fetch(`/partials/${nome}.tpl`, { cache: "no-cache" });
+    const resposta = await fetch(`partials/${nome}.tpl`, { cache: "no-cache" });
     if (!resposta.ok) throw new Error("HTTP " + resposta.status);
     const texto = limpar(await resposta.text());
     if (completo(texto)) {
@@ -120,7 +120,7 @@
   function ajustarAreaCliente() {
     if (!sessaoAtiva()) return;
     document.querySelectorAll(".acoes .btn-area, .acoes .avatar").forEach((link) => {
-      link.setAttribute("href", "/portal.html");
+      link.setAttribute("href", "portal.html");
       if (link.classList.contains("btn-area")) link.textContent = "Meu Portal";
       else link.setAttribute("aria-label", "Meu Portal");
     });

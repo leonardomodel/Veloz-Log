@@ -91,7 +91,7 @@
     const temPod = m.status === "entregue" && m.pod;
     const acao = temPod
       ? `<button type="button" class="gs-acao gs-acao-pod" data-pod-abrir="${cte}">${ICONES.pod}Ver POD</button>`
-      : `<a class="gs-acao" href="/rastreio.html?codigo=${encodeURIComponent(codigoDe(m))}&de=gestao">${ICONES.alvo}Rastrear</a>`;
+      : `<a class="gs-acao" href="rastreio.html?codigo=${encodeURIComponent(codigoDe(m))}&de=gestao">${ICONES.alvo}Rastrear</a>`;
     return `<tr class="gs-entrando${temPod ? " gs-com-pod" : ""}"${temPod ? ` data-pod-abrir="${cte}"` : ""}>
       <td>
         <div class="gs-doc">
@@ -167,7 +167,7 @@
     const whats = `Olá, Torre VelozLog! Quero acompanhar a ocorrência ${o.protocolo} (${o.tipo}) da carga ${o.codigo}.`;
     return `
       <button type="button" class="gs-acao ${encerrada ? "" : "gs-acao-tratar"}" data-oc-tratar="${esc(o.protocolo)}">${encerrada || (dados.modoBanco && !dados.ehEquipe) ? "Ver andamento" : "Tratar ocorrência"}</button>
-      ${rastrear ? `<a class="gs-acao" href="/rastreio.html?codigo=${encodeURIComponent(o.codigo)}&de=gestao">${ICONES.alvo}Rastrear carga</a>` : ""}
+      ${rastrear ? `<a class="gs-acao" href="rastreio.html?codigo=${encodeURIComponent(o.codigo)}&de=gestao">${ICONES.alvo}Rastrear carga</a>` : ""}
       <a class="gs-acao" href="#" data-whatsapp="${esc(whats)}">Acompanhar</a>`;
   }
 
@@ -231,7 +231,7 @@
       return vazio(
         digitos.length < 8
           ? "Continue digitando o protocolo da coleta (ex.: COL-2026-8841)."
-          : `Nenhuma coleta encontrada com <b>${esc(texto)}</b>. Confira o código em <a href="/portal-coleta.html#cl-historico">Solicitar Coleta</a>.`,
+          : `Nenhuma coleta encontrada com <b>${esc(texto)}</b>. Confira o código em <a href="portal-coleta.html#cl-historico">Solicitar Coleta</a>.`,
       );
     const info = Object.fromEntries(c.info);
     const classe = { coleta: "coleta", transito: "transito", hub: "coleta", entregue: "entregue" }[c.status] || "coleta";
@@ -262,9 +262,9 @@
       </dl>
       <p class="gs-coleta-nota">Coletas ainda não têm CT-e: os manifestos aparecem nesta tabela depois que a carga é recebida no hub.</p>
       <div class="gs-acoes gs-coleta-acoes">
-        <a class="gs-acao gs-acao-tratar" href="/rastreio.html?codigo=${encodeURIComponent(c.codigoRastreio)}&de=gestao">${ICONES.alvo}Rastrear coleta</a>
+        <a class="gs-acao gs-acao-tratar" href="rastreio.html?codigo=${encodeURIComponent(c.codigoRastreio)}&de=gestao">${ICONES.alvo}Rastrear coleta</a>
         ${botaoLancar(c)}
-        <a class="gs-acao" href="/portal-coleta.html#cl-historico">Ver em Solicitar Coleta</a>
+        <a class="gs-acao" href="portal-coleta.html#cl-historico">Ver em Solicitar Coleta</a>
         ${acoesOcorrencia ? `<span class="gs-coleta-separador" aria-hidden="true"></span>${acoesOcorrencia}` : ""}
       </div>`;
     return true;

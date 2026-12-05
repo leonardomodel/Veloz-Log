@@ -262,7 +262,7 @@
           // sessão do banco expirou ou o acesso foi desativado: volta para o login
           sessionStorage.removeItem("velozlog:sessao");
           sessionStorage.removeItem(CHAVE_CACHE);
-          if (document.body.classList.contains("pt-corpo")) location.replace("/login.html");
+          if (document.body.classList.contains("pt-corpo")) location.replace("login.html");
           return;
         }
         // só as telas do portal recarregam (a simulação de frete não perde o que foi digitado)

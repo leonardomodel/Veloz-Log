@@ -306,7 +306,7 @@
       else delete etiqueta.dataset.situacao; // demonstração: em trânsito (laranja)
     }
     if (linkDetalhes)
-      linkDetalhes.href = `/rastreio.html?codigo=${encodeURIComponent(exibido)}`;
+      linkDetalhes.href = `rastreio.html?codigo=${encodeURIComponent(exibido)}`;
   }
 
   // estado "vazio" reaproveitado para "código não encontrado" (mesmo visual)

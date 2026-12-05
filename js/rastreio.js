@@ -2,7 +2,7 @@
 // RASTREIO (rastreio.html)
 // A barra e o histórico já animam só com CSS. Aqui:
 //  • código vindo da URL: rastreio.html?codigo=VLZ-894012-SP (aceita também CTE-894012)
-//  • se o código é de um manifesto do Portal B2B (/js/manifestos.js), a página
+//  • se o código é de um manifesto do Portal B2B (js/manifestos.js), a página
 //    inteira mostra os dados DESSE pedido: destino, status, previsão, etapas,
 //    histórico e informações do transporte
 //  • vindo do portal (&de=portal), "voltar" leva de volta ao portal
@@ -31,11 +31,11 @@
 
   // de onde o cliente veio (botão "voltar" e trilha do topo)
   const VOLTAR = {
-    portal: { trilha: "Monitoramento", url: "/portal.html", texto: "Voltar ao monitoramento" },
-    gestao: { trilha: "Manifestos & CTEs", url: "/portal-manifestos.html", texto: "Voltar à gestão de cargas" },
-    telemetria: { trilha: "Telemetria de Rota", url: "/portal-telemetria.html", texto: "Voltar à telemetria" },
-    faturas: { trilha: "Faturas & Canhotos", url: "/portal-faturas.html?aba=edi", texto: "Voltar à conciliação" },
-    coleta: { trilha: "Solicitar Coleta", url: "/portal-coleta.html#cl-historico", texto: "Voltar às coletas" },
+    portal: { trilha: "Monitoramento", url: "portal.html", texto: "Voltar ao monitoramento" },
+    gestao: { trilha: "Manifestos & CTEs", url: "portal-manifestos.html", texto: "Voltar à gestão de cargas" },
+    telemetria: { trilha: "Telemetria de Rota", url: "portal-telemetria.html", texto: "Voltar à telemetria" },
+    faturas: { trilha: "Faturas & Canhotos", url: "portal-faturas.html?aba=edi", texto: "Voltar à conciliação" },
+    coleta: { trilha: "Solicitar Coleta", url: "portal-coleta.html#cl-historico", texto: "Voltar às coletas" },
   };
 
   const $ = (s) => document.querySelector(s);
@@ -65,7 +65,7 @@
     const t1 = $('[data-rt="trilha-1"]');
     const t2 = $('[data-rt="trilha-2"]');
     t1.textContent = "Portal B2B";
-    t1.href = "/portal.html";
+    t1.href = "portal.html";
     t2.textContent = veioDe.trilha;
     t2.href = veioDe.url;
     $('[data-rt="voltar"]').href = veioDe.url;
