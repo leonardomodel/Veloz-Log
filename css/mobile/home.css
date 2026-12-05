@@ -9,6 +9,12 @@
   display: contents;
 }
 
+/* hero e indicadores um embaixo do outro, sem esticar para a altura da janela */
+.primeira-tela > main {
+  display: block;
+  min-height: 0;
+}
+
 /* as "telas inteiras" do desktop viram blocos corridos */
 .segunda-tela,
 .terceira-tela,

@@ -73,9 +73,9 @@ html:not([data-layout-pronto]) {
 
 body {
   width: 100%;
-  /* responsivo para computador, meia janela e tablet (a partir de 768px);
-     o celular terá uma versão própria */
-  min-width: 768px;
+  /* responsivo para computador, meia janela e tablet (a partir de 761px);
+     até 760px vale a versão celular (css/mobile/), que tira este mínimo */
+  min-width: 761px;
   min-height: 100vh;
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
   background-color: var(--fundo);
@@ -2546,6 +2546,7 @@ main > .hero {
 .topo-suporte,
 .rodape-atalhos,
 .pt-topo-logo,
-.pt-topo-suporte {
+.pt-topo-suporte,
+.pt-topo-menu {
   display: none;
 }

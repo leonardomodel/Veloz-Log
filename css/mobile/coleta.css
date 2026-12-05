@@ -212,6 +212,8 @@
 .cl-lateral {
   display: flex;
   flex-direction: column;
+  /* o tablet usa "align-items: start": os cartões encolheriam até o conteúdo */
+  align-items: stretch;
   gap: 16px;
 }
 

@@ -9,6 +9,10 @@
   </span>
 
   <div class="pt-topo-direita">
+    <!-- só no celular: abre o menu do portal (js/layout.js) -->
+    <button type="button" class="pt-topo-menu" aria-label="Menu do portal" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+    </button>
     <a class="pt-topo-suporte" href="tel:08007008900,9099" aria-label="Ligar para a Torre de Controle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /><path d="M19 20a3 3 0 0 1-3 2h-2" /></svg>
     </a>

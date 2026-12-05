@@ -106,80 +106,167 @@ body.pt-corpo {
   max-height: calc(100vh - 64px - var(--vm-barra) - 24px);
 }
 
-/* ---------- menu do portal: faixa de atalhos com rolagem lateral ---------- */
+/* ---------- menu do portal ----------
+   O menu lateral some no celular. As seções abrem numa folha que sobe de
+   baixo (js/layout.js): pelo botão de grade do topo ou tocando em
+   "Área B2B" na barra inferior. */
 .pt-lateral {
-  position: static;
-  z-index: auto;
-  flex-direction: row;
-  align-items: center;
-  gap: 0;
-  width: 100%;
-  height: auto;
-  padding: 10px 0 2px;
+  display: none;
+}
+
+.pt-topo-menu {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: transparent;
-  overflow: visible;
+  color: var(--vm-navy);
+  cursor: pointer;
 }
 
-.pt-marca,
-.pt-ambiente,
-.pt-lateral-pe {
-  display: none;
+.pt-topo-menu svg {
+  width: 22px;
+  height: 22px;
 }
 
-.pt-menu {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+.pt-topo-menu:active {
+  background: var(--vm-lavanda);
+}
+
+/* a folha (<dialog> criado pelo layout.js, fora do .pt-app) */
+.vm-folha {
+  position: fixed;
+  inset: auto 0 0;
   width: 100%;
+  max-width: none;
+  max-height: 85vh;
   margin: 0;
-  padding: 0 var(--vm-lateral) 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-}
-
-.pt-menu::-webkit-scrollbar {
-  display: none;
-}
-
-.pt-menu a,
-.pt-menu .pt-menu-site {
-  flex: none;
-  justify-content: flex-start;
-  gap: 6px;
-  width: auto;
-  height: 36px;
-  margin: 0;
-  padding: 0 14px;
-  border: 1px solid var(--vm-borda);
-  border-radius: 999px;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 20px 20px 0 0;
   background: #fff;
-  font-size: 12.5px;
+  box-shadow: 0 -12px 40px rgba(21, 27, 54, 0.2);
+  color: var(--vm-texto);
+  overflow-y: auto;
+}
+
+.vm-folha[open] {
+  animation: vm-folha-sobe 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.vm-folha::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+@keyframes vm-folha-sobe {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* "alça" no topo, como nas folhas de app */
+.vm-folha::before {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 10px;
+  border-radius: 999px;
+  background: var(--vm-borda);
+}
+
+.vm-folha svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vm-folha-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.vm-folha-topo strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.vm-folha-fechar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--vm-lavanda);
+  color: var(--vm-texto);
+  cursor: pointer;
+}
+
+.vm-folha-fechar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vm-folha-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vm-folha-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14.5px;
   font-weight: 600;
-  white-space: nowrap;
-  scroll-snap-align: start;
+  color: var(--vm-texto);
+  text-decoration: none;
 }
 
-.pt-menu a svg {
-  width: 16px;
-  height: 16px;
-  margin: 0;
+.vm-folha-links a svg {
+  width: 20px;
+  height: 20px;
+  color: var(--vm-texto-suave);
 }
 
-.pt-menu a.ativo {
-  border-color: var(--vm-navy);
-  background: var(--vm-navy);
-  color: #fff;
+.vm-folha-links a:active {
+  background: var(--vm-lavanda);
 }
 
-.pt-menu a[hidden] {
-  display: none;
+/* seção atual */
+.vm-folha-links a.ativo {
+  background: var(--vm-laranja-claro);
+  color: #a73a00;
 }
 
-/* sem a dica flutuante do menu recolhido (tablet) */
-.pt-menu a::after {
-  display: none;
+.vm-folha-links a.ativo svg {
+  color: var(--vm-laranja);
+}
+
+/* "Site Institucional" separado das seções */
+.vm-folha-links .pt-menu-site {
+  margin-top: 6px;
+  border-top: 1px solid var(--vm-borda);
+  border-radius: 0;
+  color: var(--vm-texto-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vm-folha[open] {
+    animation: none;
+  }
 }
 
 /* ---------- conteúdo ---------- */
@@ -604,7 +691,15 @@ body.pt-corpo {
 .pt-coluna {
   display: flex;
   flex-direction: column;
+  /* o tablet usa "align-items: start" aqui: no celular cada cartão encolhia
+     até a largura do próprio conteúdo (o do corredor ficava estreito e torto) */
+  align-items: stretch;
   gap: 16px;
+}
+
+.pt-coluna > * {
+  width: 100%;
+  min-width: 0;
 }
 
 .pt-corredor {
@@ -619,10 +714,35 @@ body.pt-corpo {
   height: 210px;
 }
 
+/* dados do corredor: grade 2 x 2, rótulo em cima e valor embaixo */
+.pt-corredor-dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  padding: 14px;
+}
+
 .pt-corredor-dados div {
+  display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pt-corredor-dados dt {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.pt-corredor-dados dd {
+  font-size: 13px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pt-corredor-dados dd span {
+  display: block;
+  font-size: 11px;
 }
 
 .pt-torre {

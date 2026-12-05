@@ -395,6 +395,60 @@
     document.dispatchEvent(new CustomEvent("vl:ancora", { detail: { hash } }));
   }
 
+  /* =========================================================
+     5. MENU DO PORTAL NO CELULAR (folha que sobe de baixo)
+     Abre pelo botão de grade do topo do portal ou tocando em "Área B2B"
+     na barra inferior quando já se está no portal. Os links são copiados
+     do menu lateral (.pt-menu) na hora de abrir — assim respeitam o que o
+     portal-base.js mostrou/escondeu (ex.: "Administração" só para admin).
+     ========================================================= */
+  const celular = () => window.matchMedia("(max-width: 760px)").matches;
+  let folha = null;
+
+  function montarFolha() {
+    folha = document.createElement("dialog");
+    folha.className = "vm-folha";
+    folha.setAttribute("aria-label", "Menu do portal");
+    folha.innerHTML =
+      '<div class="vm-folha-topo"><strong>Portal B2B</strong>' +
+      '<button type="button" class="vm-folha-fechar" aria-label="Fechar menu">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>' +
+      '<nav class="vm-folha-links" aria-label="Seções do portal"></nav>';
+    folha.querySelector(".vm-folha-fechar").addEventListener("click", () => folha.close());
+    // toque fora da folha (no fundo escurecido) fecha
+    folha.addEventListener("click", (e) => {
+      if (e.target === folha) folha.close();
+    });
+    document.body.appendChild(folha);
+  }
+
+  function abrirMenuPortal() {
+    const links = [...document.querySelectorAll(".pt-menu a")].filter((a) => !a.hidden);
+    if (!links.length) return false;
+    if (!folha) montarFolha();
+    const lista = folha.querySelector(".vm-folha-links");
+    lista.replaceChildren(
+      ...links.map((a) => {
+        const copia = a.cloneNode(true);
+        copia.removeAttribute("data-rotulo");
+        return copia;
+      }),
+    );
+    if (typeof folha.showModal === "function") folha.showModal();
+    else folha.setAttribute("open", "");
+    return true;
+  }
+
+  // roda antes do clique geral (que fica na window): aqui o evento chega primeiro
+  document.addEventListener("click", (e) => {
+    if (!celular()) return;
+    const botao = e.target.closest(".pt-topo-menu, .vm-barra a[data-area-b2b]");
+    if (!botao) return;
+    // "Área B2B" fora do portal segue normal (vai para o login/portal)
+    if (botao.matches("a") && !document.querySelector(".pt-menu")) return;
+    if (abrirMenuPortal()) e.preventDefault();
+  });
+
   /* ---------- início ---------- */
   carregarPartials().then(rolarAncoraPendente);
 

@@ -31,10 +31,22 @@ html[data-layout-pronto] {
 }
 
 body {
+  /* o desktop trava a página em no mínimo 768px de largura (style.css);
+     no celular ela acompanha a tela, por menor que seja */
+  min-width: 0;
+  max-width: 100%;
+  /* nada empurra a página para o lado (clip não atrapalha o cabeçalho fixo) */
+  overflow-x: clip;
   background: var(--vm-fundo);
   /* espaço para a barra inferior fixa não cobrir o fim da página */
   padding-bottom: calc(var(--vm-barra) + env(safe-area-inset-bottom, 0px));
   -webkit-tap-highlight-color: transparent;
+}
+
+/* no desktop o <main> ocupa a janela inteira ("primeira tela") e centraliza
+   o conteúdo — no celular isso abria um vazio enorme acima e abaixo da hero */
+main {
+  min-height: 0;
 }
 
 /* ---------- CABEÇALHO (site: partials/nav.tpl) ---------- */

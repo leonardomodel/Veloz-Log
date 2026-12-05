@@ -104,18 +104,30 @@
   box-shadow: none;
 }
 
+/* busca e mês: uma caixa branca cada, lupa/calendário dentro.
+   "flex: none" — no desktop eles têm "flex: 1 1 260px" para dividir a linha;
+   com os filtros empilhados, esses 260px viravam ALTURA (o vazio enorme) */
 .fa-busca,
 .fa-mes {
+  flex: none;
   width: 100%;
   max-width: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: 12px;
+  background: #fff;
 }
 
-.fa-busca input,
+.fa-busca input {
+  height: 46px;
+  font-size: 14px;
+}
+
 .fa-mes select {
+  flex: 1;
   width: 100%;
-  min-height: 46px;
-  border-radius: 12px;
-  background-color: #fff;
+  height: 46px;
   font-size: 14px;
 }
 
@@ -227,8 +239,10 @@
 .fa-tabela:not(.fa-tabela-edi) td:nth-child(6) { grid-area: status; justify-self: end; }
 .fa-tabela:not(.fa-tabela-edi) td:nth-child(7) { grid-area: acoes; width: auto; }
 
+/* ".fa-tabela td small" (faturas.css) é mais forte que ".fa-fatura small":
+   por isso o seletor repete .fa-tabela */
 .fa-tabela .fa-fatura-icone,
-.fa-fatura small {
+.fa-tabela .fa-fatura small {
   display: none;
 }
 
@@ -289,7 +303,7 @@
   white-space: nowrap;
 }
 
-.fa-valor small {
+.fa-tabela .fa-valor small {
   display: none;
 }
 

@@ -257,12 +257,19 @@
   border-top: 1px solid var(--vm-borda);
 }
 
+/* cada botão mantém a cor do desktop: "Lançar ocorrência" laranja,
+   "Ver POD" verde, "Rastrear" lavanda (antes um fundo único deixava o
+   texto branco do "Lançar ocorrência" quase invisível) */
 .gs-acao {
   flex: 1 1 0;
   justify-content: center;
   min-height: 42px;
   border-radius: 10px;
-  background: var(--vm-lavanda);
+}
+
+/* no toque não existe hover: o laranja precisa estar sempre visível */
+.gs-acao-tratar {
+  box-shadow: 0 4px 12px rgba(242, 106, 27, 0.25);
 }
 
 .gs-tabela tr.gs-vazio {
