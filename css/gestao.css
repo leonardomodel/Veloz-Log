@@ -1442,6 +1442,7 @@
 .gs-oc-corpo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start; /* campos lado a lado com alturas diferentes (um com dica, outro sem): cada um no seu tamanho */
   gap: 16px;
   padding: 20px 22px;
 }
@@ -1452,6 +1453,7 @@
 
 .gs-oc-campo {
   display: grid;
+  align-content: start; /* campo sem dica ao lado de um com dica: não estica a caixa de digitação */
   gap: 6px;
   min-width: 0;
 }
