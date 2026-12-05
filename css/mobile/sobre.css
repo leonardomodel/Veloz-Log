@@ -1,0 +1,374 @@
+/* =========================================================
+   VERSÃO CELULAR — SOBRE (sobre.html)
+   Carregado só até 760px.
+   ========================================================= */
+
+.sb-hero,
+.sb-secao,
+.sb-cta-faixa {
+  padding-inline: var(--vm-lateral);
+}
+
+.sb-secao {
+  padding-block: 28px 8px;
+}
+
+.sb-eyebrow {
+  font-size: 11px;
+}
+
+.sb-cabeca,
+.sb-cabeca-lado,
+.sb-cabeca-centro {
+  display: block;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.sb-cabeca h2,
+.sb-cabeca-lado h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* textos de apoio das seções: ficam para o desktop */
+.sb-cabeca > p,
+.sb-cabeca-lado > p,
+.sb-cabeca-centro > p {
+  display: none;
+}
+
+/* ---------- HERO ---------- */
+.sb-hero {
+  padding-block: 24px 28px;
+}
+
+.sb-selo {
+  padding: 5px 12px;
+  font-size: 10px;
+}
+
+.sb-hero h1 {
+  margin-top: 14px;
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+.sb-hero-texto {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* números: 2 x 2, caixas translúcidas no fundo escuro */
+.sb-numeros {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.sb-numero,
+.sb-numero-destaque {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  color: #fff;
+}
+
+.sb-numero:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* valor em cima, rótulo embaixo */
+.sb-numero strong {
+  order: -1;
+  margin: 0 0 4px;
+  font-size: 24px;
+  color: #fff;
+}
+
+.sb-numero:first-child strong {
+  color: var(--vm-laranja);
+}
+
+.sb-numero-topo svg {
+  display: none;
+}
+
+.sb-numero-topo span,
+.sb-numero-destaque .sb-numero-topo span {
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  color: #b8bfd3;
+  opacity: 1;
+}
+
+.sb-numero p {
+  display: none;
+}
+
+/* ---------- TRAJETÓRIA: linha do tempo vertical ---------- */
+.sb-linha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 26px;
+}
+
+/* a linha */
+.sb-linha::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--vm-borda);
+}
+
+.sb-marco,
+.sb-marco-atual {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+  color: var(--vm-texto);
+}
+
+/* o ponto na linha */
+.sb-marco::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: -26px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--vm-fundo);
+  border-radius: 50%;
+  background: var(--vm-navy);
+}
+
+.sb-marco-atual {
+  border-color: var(--vm-laranja);
+}
+
+.sb-marco-atual::before {
+  background: var(--vm-laranja);
+}
+
+.sb-marco-topo svg {
+  display: none;
+}
+
+/* ano em pílula */
+.sb-ano,
+.sb-marco-atual .sb-ano {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--vm-laranja-claro);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: #a73a00;
+}
+
+.sb-marco-atual .sb-ano {
+  background: var(--vm-laranja);
+  color: #fff;
+}
+
+.sb-marco h3 {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.sb-marco p,
+.sb-marco-atual p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--vm-texto-suave);
+}
+
+.sb-marco-nota {
+  display: none;
+}
+
+/* ---------- INFRAESTRUTURA: foto em cima ---------- */
+.sb-infra-grade {
+  gap: 16px;
+}
+
+.sb-infra-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--vm-raio);
+  overflow: hidden;
+}
+
+.sb-infra-foto {
+  height: 170px;
+}
+
+.sb-infra-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sb-infra-foto figcaption {
+  display: none;
+}
+
+.sb-infra-corpo {
+  padding: 14px 16px 18px;
+}
+
+.sb-infra-corpo .sb-icone-caixa {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--vm-laranja);
+}
+
+.sb-infra-corpo h3 {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.sb-infra-corpo p {
+  font-size: 12.5px;
+}
+
+.sb-infra-dado {
+  display: none;
+}
+
+/* ---------- COMPLIANCE: 2 x 2 ---------- */
+.sb-certs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sb-cert {
+  padding: 14px;
+  border-radius: var(--vm-raio);
+}
+
+.sb-cert .sb-icone-caixa {
+  width: 34px;
+  height: 34px;
+}
+
+.sb-cert h3 {
+  margin-top: 10px;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.sb-cert p {
+  font-size: 11px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sb-cert small {
+  display: none;
+}
+
+/* ---------- CULTURA & ESG: um cartão só, itens como etiquetas ---------- */
+.sb-esg {
+  display: block;
+  margin: 28px var(--vm-lateral) 0;
+  padding: 18px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+}
+
+.sb-esg-intro {
+  margin-bottom: 12px;
+}
+
+.sb-esg-intro h2 {
+  font-size: 21px;
+}
+
+.sb-esg-intro > p {
+  display: block;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--vm-texto-suave);
+}
+
+.sb-esg-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sb-esg-card {
+  display: block;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vm-lavanda);
+  box-shadow: none;
+}
+
+.sb-esg-card .sb-icone-caixa,
+.sb-esg-card p {
+  display: none;
+}
+
+.sb-esg-card h3 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* ---------- CTA ---------- */
+.sb-cta-faixa {
+  padding-block: 24px 8px;
+}
+
+.sb-cta {
+  padding: 20px;
+  border-radius: var(--vm-raio);
+}
+
+.sb-cta h2 {
+  font-size: 21px;
+}
+
+.sb-cta p {
+  font-size: 12.5px;
+}
+
+.sb-cta-acoes {
+  flex-direction: column;
+  width: 100%;
+}
+
+.sb-botao {
+  justify-content: center;
+  width: 100%;
+}
+
+.sb-botao-cinza {
+  display: none;
+}

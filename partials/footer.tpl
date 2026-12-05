@@ -57,6 +57,14 @@
       <a class="lmtech" href="#"><span class="lmtech-lm">LM</span><span class="lmtech-tech">TECH</span> <span class="lmtech-devweb">DEVWEB</span></a>
     </p>
 
+    <!-- só no celular (css/mobile/base.css): atalhos compactos -->
+    <ul class="rodape-atalhos">
+      <li><a href="index.html">Início</a></li>
+      <li><a href="index.html#cotacao">Cotação</a></li>
+      <li><a href="sobre.html">Sobre Nós</a></li>
+      <li><a href="login.html" data-area-b2b>Área B2B</a></li>
+    </ul>
+
     <ul class="rodape-legal">
       <li><a href="#">Termos de Transporte</a></li>
       <li><a href="#">Política de Privacidade e LGPD</a></li>

@@ -1,0 +1,677 @@
+/* =========================================================
+   VERSÃO CELULAR — PORTAL B2B (todas as telas do portal)
+   Carregado só até 760px. Parte 1: estrutura (topo, menu do portal).
+   Parte 2: Visão Geral (portal.html).
+   ========================================================= */
+
+/* =========================================================
+   1. ESTRUTURA
+   ========================================================= */
+body.pt-corpo {
+  background: var(--vm-fundo);
+}
+
+/* topo, menu e conteúdo empilhados (o .pt-principal "some" para o
+   cabeçalho poder vir antes do menu do portal) */
+.pt-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.pt-principal {
+  display: contents;
+}
+
+/* ---------- topo: logo + atendimento + sino + conta ---------- */
+.pt-topo {
+  order: -1;
+  position: sticky;
+  top: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 57px;
+  padding: 8px var(--vm-lateral);
+  border-bottom: 1px solid var(--vm-borda);
+  background: rgba(255, 255, 255, 0.97);
+}
+
+.pt-topo-logo {
+  display: block;
+  margin-right: auto;
+}
+
+.pt-topo-logo img {
+  display: block;
+  width: auto;
+  height: 38px;
+}
+
+.pt-hub,
+.pt-conta-texto {
+  display: none;
+}
+
+.pt-topo-direita {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pt-topo-suporte {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--vm-navy);
+}
+
+.pt-topo-suporte svg {
+  width: 24px;
+  height: 24px;
+}
+
+.pt-sino {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.pt-conta-botao {
+  padding: 2px;
+}
+
+.pt-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+/* menus suspensos do topo: cabem na tela */
+.pt-conta-menu {
+  right: 0;
+  max-width: calc(100vw - 32px);
+}
+
+/* central de notificações (criada pelo portal-base.js): largura da tela */
+.pt-not {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  left: 12px;
+  width: auto;
+  max-height: calc(100vh - 64px - var(--vm-barra) - 24px);
+}
+
+/* ---------- menu do portal: faixa de atalhos com rolagem lateral ---------- */
+.pt-lateral {
+  position: static;
+  z-index: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  height: auto;
+  padding: 10px 0 2px;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.pt-marca,
+.pt-ambiente,
+.pt-lateral-pe {
+  display: none;
+}
+
+.pt-menu {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--vm-lateral) 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.pt-menu::-webkit-scrollbar {
+  display: none;
+}
+
+.pt-menu a,
+.pt-menu .pt-menu-site {
+  flex: none;
+  justify-content: flex-start;
+  gap: 6px;
+  width: auto;
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+.pt-menu a svg {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.pt-menu a.ativo {
+  border-color: var(--vm-navy);
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+.pt-menu a[hidden] {
+  display: none;
+}
+
+/* sem a dica flutuante do menu recolhido (tablet) */
+.pt-menu a::after {
+  display: none;
+}
+
+/* ---------- conteúdo ---------- */
+.pt-conteudo {
+  gap: 16px;
+  padding: 12px var(--vm-lateral) 24px;
+}
+
+.pt-cartao {
+  border-radius: var(--vm-raio);
+}
+
+/* =========================================================
+   2. VISÃO GERAL (portal.html)
+   ========================================================= */
+
+/* ---------- perfil ---------- */
+.pt-perfil {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 18px;
+}
+
+.pt-perfil-icone {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.pt-perfil-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pt-perfil-nome h1 {
+  width: 100%;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.pt-perfil-nome .pt-tag {
+  font-size: 11px;
+}
+
+.pt-perfil-linha {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.pt-perfil-linha span + span::before {
+  display: none;
+}
+
+/* "Tabela Negociada": caixinha lavanda, como no SLA da imagem */
+.pt-perfil-tabela {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--vm-lavanda);
+  font-weight: 700;
+  color: var(--pt-laranja-escuro);
+}
+
+.pt-sync {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--vm-borda);
+  border-radius: 0;
+  background: none;
+}
+
+.pt-sync small {
+  font-size: 11px;
+}
+
+.pt-sync strong {
+  font-size: 13px;
+}
+
+/* ---------- indicadores: 2 x 2 ---------- */
+.pt-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pt-kpi-corpo {
+  padding: 14px;
+}
+
+.pt-kpi-topo h2 {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.pt-kpi-icone {
+  width: 28px;
+  height: 28px;
+  background: none;
+  color: var(--vm-laranja);
+}
+
+.pt-kpi-icone svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pt-kpi-valor {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin-top: 8px;
+}
+
+.pt-kpi-valor > strong,
+.pt-kpi-valor .pt-contador {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.pt-kpi-valor > span {
+  font-size: 11.5px;
+}
+
+.pt-kpi-dinheiro strong {
+  font-size: 19px;
+}
+
+.pt-kpi-dinheiro strong > span,
+.pt-kpi-dinheiro sup {
+  font-size: 13px;
+}
+
+.pt-kpi-dinheiro .pt-contador {
+  font-size: 19px;
+}
+
+/* rodapé do indicador: uma linha curta */
+.pt-kpi-pe {
+  padding: 8px 14px;
+  font-size: 11px;
+}
+
+.pt-kpi-pe > span:first-child {
+  display: none;
+}
+
+/* ---------- ações rápidas: 2 x 2, ícone em cima ---------- */
+.pt-acoes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pt-acoes::before {
+  content: "Ações Rápidas";
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--vm-texto);
+}
+
+.pt-acao {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 104px;
+  padding: 14px;
+}
+
+.pt-acao-icone {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--vm-laranja);
+}
+
+.pt-acao-destaque .pt-acao-icone {
+  color: #fff;
+}
+
+.pt-acao-texto strong {
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+
+.pt-acao-texto small,
+.pt-acao-seta {
+  display: none;
+}
+
+/* ---------- monitoramento: cada remessa vira um cartão ---------- */
+.pt-grade {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pt-monitor {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pt-monitor-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 10px;
+  padding: 4px 0 12px;
+}
+
+.pt-monitor-topo h2 {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.pt-contagem {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pt-laranja-escuro);
+}
+
+.pt-busca {
+  grid-column: 1 / 2;
+  max-width: none;
+  margin: 0;
+}
+
+.pt-busca input {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.pt-filtros-caixa {
+  grid-column: 2 / 3;
+}
+
+.pt-filtro {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+}
+
+/* painel de filtros: largura da tela */
+.pt-filtros {
+  position: fixed;
+  top: auto;
+  right: 12px;
+  bottom: calc(var(--vm-barra) + 12px);
+  left: 12px;
+  width: auto;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.pt-tabela-rolagem {
+  overflow: visible;
+}
+
+.pt-tabela,
+.pt-tabela tbody {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.pt-tabela thead {
+  display: none;
+}
+
+.pt-tabela tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pt-tabela tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "cte    status"
+    "dest   dest"
+    "barra  barra"
+    "eta    acao";
+  align-items: center;
+  gap: 6px 10px;
+  padding: 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+}
+
+.pt-tabela td {
+  display: block;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
+.pt-tabela td:nth-child(1) { grid-area: cte; }
+.pt-tabela td:nth-child(2) { grid-area: dest; }
+.pt-tabela td:nth-child(3) { display: none; }
+.pt-tabela td:nth-child(4) { grid-area: status; justify-self: end; }
+.pt-tabela td:nth-child(5) { grid-area: eta; }
+.pt-tabela td:nth-child(6) { grid-area: acao; width: auto; }
+
+.pt-cte strong {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
+.pt-cte small {
+  display: none;
+}
+
+.pt-destino strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pt-destino small {
+  font-size: 11.5px;
+}
+
+.pt-status {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.pt-status svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* barra de progresso pela situação da remessa */
+.pt-tabela tr::before {
+  content: "";
+  grid-area: barra;
+  height: 6px;
+  margin: 6px 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--vm-laranja) var(--vm-progresso, 50%), var(--vm-lavanda) 0);
+}
+
+.pt-tabela tr:has(.pt-status-coleta) { --vm-progresso: 10%; }
+.pt-tabela tr:has(.pt-status-hub) { --vm-progresso: 45%; }
+.pt-tabela tr:has(.pt-status-transito) { --vm-progresso: 68%; }
+.pt-tabela tr:has(.pt-status-entrega) { --vm-progresso: 88%; }
+
+.pt-tabela tr:has(.pt-status-entrega)::before {
+  background: linear-gradient(90deg, var(--vm-navy) var(--vm-progresso), var(--vm-lavanda) 0);
+}
+
+.pt-tabela tr:has(.pt-status-ocorrencia)::before {
+  --vm-progresso: 55%;
+  background: linear-gradient(90deg, #dc2626 var(--vm-progresso), #fee2e2 0);
+}
+
+.pt-eta strong {
+  display: inline;
+  font-size: 12px;
+}
+
+.pt-eta strong::before {
+  content: "Prev: ";
+}
+
+.pt-eta small {
+  display: block;
+  font-size: 11px;
+}
+
+.pt-rastrear {
+  width: 36px;
+  height: 36px;
+}
+
+/* linha "nenhuma remessa": sem grade */
+.pt-tabela tr.pt-vazio {
+  display: block;
+}
+
+.pt-tabela tr.pt-vazio::before {
+  display: none;
+}
+
+.pt-paginacao {
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 0;
+  border: 0;
+  text-align: center;
+}
+
+.pt-paginacao nav {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ---------- corredor e torre ---------- */
+.pt-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pt-corredor {
+  padding: 16px;
+}
+
+.pt-corredor-topo h2 {
+  font-size: 17px;
+}
+
+.pt-corredor .pt-mapa {
+  height: 210px;
+}
+
+.pt-corredor-dados div {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.pt-torre {
+  padding: 18px;
+}
+
+.pt-torre-topo {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pt-torre-topo h2 {
+  width: 100%;
+  font-size: 18px;
+}
+
+.pt-torre > p {
+  font-size: 12.5px;
+}
+
+.pt-torre-botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pt-torre-botoes a {
+  justify-content: center;
+  min-height: 46px;
+}
+
+/* ---------- aviso da coleta ---------- */
+.pt-aviso {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px;
+}
+
+.pt-aviso-botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.pt-aviso-botoes > * {
+  justify-content: center;
+  text-align: center;
+}

@@ -1,0 +1,384 @@
+/* =========================================================
+   VERSÃO CELULAR — RESULTADO DA COTAÇÃO (frete.html)
+   Carregado só até 760px.
+   "PDF" e "Contratar" ficam fixos logo acima da barra inferior.
+   ========================================================= */
+
+:root {
+  --vm-acoes: 64px; /* faixa fixa dos botões PDF / Contratar */
+}
+
+body {
+  padding-bottom: calc(var(--vm-barra) + var(--vm-acoes) + env(safe-area-inset-bottom, 0px));
+}
+
+.fr-pagina {
+  padding: 12px var(--vm-lateral) 16px;
+}
+
+/* ---------- barra de status ---------- */
+.fr-status {
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+
+.fr-status-info {
+  gap: 8px;
+}
+
+/* "Gerada em tempo real há 1 min": sobra no celular */
+.fr-status-info > span:not(.fr-tag) {
+  display: none;
+}
+
+.fr-tag {
+  font-size: 11px;
+}
+
+.fr-status-acoes {
+  width: 100%;
+  gap: 8px;
+}
+
+.fr-status-acoes .fr-link {
+  flex: 1 1 auto;
+  min-height: 40px;
+  text-align: center;
+}
+
+/* ---------- resumo da carga ---------- */
+.fr-resumo {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--vm-raio);
+}
+
+/* origem → destino na mesma linha, distância embaixo */
+.fr-resumo-rota {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "origem destino"
+    "dist   dist";
+  gap: 10px 12px;
+}
+
+.fr-resumo-rota > .fr-ponto:first-child { grid-area: origem; }
+.fr-resumo-rota > .fr-ponto:last-child { grid-area: destino; }
+
+.fr-ponto {
+  gap: 8px;
+}
+
+.fr-ponto-icone {
+  width: 26px;
+  height: 26px;
+}
+
+.fr-ponto-icone::after {
+  inset: 8px;
+}
+
+.fr-ponto strong {
+  font-size: 15px;
+}
+
+.fr-distancia {
+  grid-area: dist;
+  min-width: 0;
+}
+
+/* peso, volumes e valor em três caixinhas */
+.fr-resumo-dados {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fr-resumo-dados > div {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--vm-lavanda);
+}
+
+.fr-resumo-dados > div:nth-child(4),
+.fr-peso-detalhe {
+  display: none;
+}
+
+.fr-resumo-dados small {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.fr-resumo-dados strong {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- modalidades ---------- */
+.fr-grade {
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.fr-titulo-bloco {
+  gap: 8px;
+}
+
+.fr-titulo-bloco h1 {
+  font-size: 19px;
+}
+
+.fr-chip,
+.fr-nota {
+  display: none;
+}
+
+.fr-modalidades {
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.fr-modal-corpo {
+  position: relative;
+  padding: 14px 14px 14px 46px;
+  border-radius: var(--vm-raio);
+}
+
+/* bolinha de seleção no lugar do ícone */
+.fr-modal-corpo::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #b9c0d4;
+  border-radius: 50%;
+  background: #fff;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.fr-modal input:checked + .fr-modal-corpo::before {
+  border-color: var(--vm-laranja);
+  background: var(--vm-laranja);
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+.fr-modal input:focus-visible + .fr-modal-corpo {
+  outline: 2px solid var(--vm-laranja);
+  outline-offset: 2px;
+}
+
+.fr-modal-icone,
+.fr-modal-titulo p,
+.fr-modal-preco s,
+.fr-modal-preco small,
+.fr-modal-etiquetas,
+.fr-modal-itens,
+.fr-modal-prazo small {
+  display: none;
+}
+
+.fr-modal-topo {
+  gap: 10px;
+}
+
+.fr-modal-titulo h2 {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+
+.fr-selo {
+  font-size: 10.5px;
+}
+
+.fr-modal-preco strong {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+/* prazo: uma linha curta embaixo do título */
+.fr-modal-prazo {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.fr-modal-prazo strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vm-texto-suave);
+}
+
+/* ---------- mapa ---------- */
+.fr-mapa {
+  padding: 14px;
+  border-radius: var(--vm-raio);
+}
+
+.fr-mapa h3 {
+  font-size: 15px;
+}
+
+.fr-mapa-area {
+  height: 220px;
+}
+
+.fr-mapa-legenda {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+/* ---------- composição da tarifa ---------- */
+.fr-direita {
+  gap: 16px;
+}
+
+.fr-painel {
+  padding: 16px;
+  border-radius: var(--vm-raio);
+}
+
+.fr-painel-topo h2 {
+  font-size: 17px;
+}
+
+.fr-linhas li {
+  gap: 12px;
+  font-size: 13px;
+}
+
+.fr-total-final strong {
+  font-size: 22px;
+}
+
+/* forma de pagamento: 2 colunas */
+.fr-pag-grade {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fr-pag span {
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.fr-duvida {
+  gap: 10px;
+}
+
+.fr-garantia {
+  padding: 16px;
+  border-radius: var(--vm-raio);
+}
+
+/* ---------- ações fixas: PDF | Contratar ---------- */
+#btn-pdf,
+#btn-contratar {
+  position: fixed;
+  bottom: calc(var(--vm-barra) + 10px + env(safe-area-inset-bottom, 0px));
+  z-index: 65;
+  min-height: 46px;
+  margin: 0;
+  box-shadow: 0 8px 20px rgba(21, 27, 54, 0.14);
+}
+
+#btn-pdf {
+  left: var(--vm-lateral);
+  width: 76px;
+  padding: 0;
+  border: 1px solid var(--vm-borda);
+  background: #fff;
+  font-size: 0; /* o rótulo longo vira só "PDF" */
+  color: var(--vm-texto);
+}
+
+#btn-pdf::after {
+  content: "PDF";
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#btn-contratar {
+  right: var(--vm-lateral);
+  left: calc(var(--vm-lateral) + 76px + 10px);
+  width: auto;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+#btn-contratar[hidden] {
+  display: none;
+}
+
+/* faixa branca atrás dos dois botões */
+.fr-pagina::after {
+  content: "";
+  position: fixed;
+  right: 0;
+  bottom: calc(var(--vm-barra) + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  z-index: 64;
+  height: var(--vm-acoes);
+  border-top: 1px solid var(--vm-borda);
+  background: rgba(255, 255, 255, 0.97);
+}
+
+/* pedido já gerado (portal): o PDF volta para o fluxo e a faixa some */
+.fr-pedido-gerado #btn-pdf {
+  position: static;
+  width: 100%;
+  font-size: inherit;
+  box-shadow: none;
+}
+
+.fr-pedido-gerado #btn-pdf::after,
+.fr-pedido-gerado .fr-pagina::after {
+  display: none;
+}
+
+.fr-pedido-gerado {
+  padding-bottom: calc(var(--vm-barra) + env(safe-area-inset-bottom, 0px));
+}
+
+.fr-pedido-acoes {
+  flex-direction: column;
+}
+
+/* ---------- estrutura operacional ---------- */
+.fr-estrutura {
+  margin-top: 24px;
+}
+
+.fr-estrutura-topo {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.fr-estrutura-topo h2 {
+  font-size: 20px;
+}
+
+.fr-estrutura-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* janelas (editar parâmetros, compartilhar): tela cheia com respiro */
+.fr-dialog {
+  width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+}

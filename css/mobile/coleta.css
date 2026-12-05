@@ -1,0 +1,379 @@
+/* =========================================================
+   VERSÃO CELULAR — SOLICITAR COLETA (portal-coleta.html)
+   Carregado só até 760px.
+   ========================================================= */
+
+/* ---------- cabeçalho ---------- */
+.cl-cabeca {
+  gap: 8px;
+}
+
+.cl-eyebrow {
+  font-size: 11px;
+}
+
+.cl-titulo h1 {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.cl-titulo > p:not(.cl-eyebrow) {
+  display: none;
+}
+
+.cl-sla {
+  font-size: 12px;
+}
+
+/* ---------- etapas: 4 bolinhas numa linha ---------- */
+.cl-etapas {
+  padding: 12px 8px;
+}
+
+.cl-etapas ol {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cl-etapas button,
+.cl-etapas button.cl-atual {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  background: none;
+  box-shadow: none;
+  color: var(--vm-texto-suave);
+  text-align: center;
+}
+
+.cl-etapas button > span:last-child {
+  width: 100%;
+}
+
+.cl-etapas small {
+  display: none;
+}
+
+.cl-etapas strong {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.cl-etapa-num {
+  width: 32px;
+  height: 32px;
+  background: var(--vm-lavanda);
+  font-size: 12px;
+}
+
+.cl-atual .cl-etapa-num {
+  border: 0;
+  background: var(--vm-laranja);
+  box-shadow: 0 4px 10px rgba(242, 106, 27, 0.3);
+  color: #fff;
+}
+
+.cl-etapas button.cl-atual strong {
+  color: var(--vm-laranja);
+}
+
+.cl-feita .cl-etapa-num {
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+/* ---------- seções do formulário ---------- */
+.cl-grade,
+.cl-form {
+  gap: 16px;
+}
+
+.cl-secao {
+  padding: 16px;
+  scroll-margin-top: 70px;
+}
+
+.cl-secao-topo {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.cl-secao-topo h2 {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.cl-secao-topo p {
+  display: none;
+}
+
+.cl-link-acao {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.cl-linha {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.cl-caixa,
+.cl-caixa select,
+.cl-caixa input {
+  min-height: 46px;
+  font-size: 14px;
+}
+
+/* opções em pílula: duas por linha */
+.cl-segmento {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cl-segmento span {
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* acondicionamento: chips; o marcado fica azul-marinho */
+.cl-acond {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cl-acond span {
+  flex-direction: row;
+  gap: 6px;
+  min-height: 0;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.cl-acond span svg {
+  display: none;
+}
+
+.cl-acond input:checked + span {
+  border-color: var(--vm-navy);
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+/* área de XML: caixa tracejada laranja e compacta */
+.cl-soltar {
+  padding: 14px;
+  border-color: #fdba8c;
+  background: var(--vm-laranja-claro);
+}
+
+.cl-soltar small,
+.cl-soltar-icone {
+  display: none;
+}
+
+.cl-soltar strong {
+  font-size: 13px;
+  color: #a73a00;
+}
+
+.cl-chave {
+  gap: 8px;
+}
+
+.cl-autopreencher {
+  flex: none;
+  min-height: 46px;
+  padding: 0 12px;
+  background: var(--vm-navy);
+  color: #fff;
+  font-size: 12.5px;
+}
+
+.cl-requisito {
+  padding: 12px;
+}
+
+.cl-requisito strong {
+  font-size: 13.5px;
+}
+
+.cl-requisito small {
+  font-size: 11.5px;
+}
+
+/* ---------- resumo: cartão azul-marinho ---------- */
+.cl-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cl-resumo {
+  padding: 18px;
+  border-color: var(--vm-navy);
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+.cl-resumo-topo h2 {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.cl-prioritario {
+  max-width: none;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fdba8c;
+}
+
+.cl-trajeto,
+.cl-homologado,
+.cl-rascunho,
+.cl-cancelamento {
+  display: none;
+}
+
+/* dados: caixinhas 2 x 2 translúcidas */
+.cl-dados {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cl-dados div {
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.cl-dados dt {
+  font-size: 11px;
+  color: #b8bfd3;
+}
+
+.cl-dados dd {
+  font-size: 13px;
+  text-align: left;
+  color: #fff;
+}
+
+.cl-dados dd.cl-laranja {
+  color: #fdba8c;
+}
+
+.cl-confirmar {
+  margin-top: 14px;
+}
+
+/* protocolo gerado: legível no fundo escuro */
+.cl-protocolo {
+  color: var(--vm-texto);
+}
+
+.cl-ajuda {
+  padding: 14px 16px;
+}
+
+/* ---------- histórico: lista de cartões ---------- */
+.cl-historico {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cl-historico-topo {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.cl-historico-topo h2 {
+  font-size: 17px;
+}
+
+/* o texto longo vira só "Ver todos" */
+.cl-ver-todos {
+  font-size: 0;
+  white-space: nowrap;
+}
+
+.cl-ver-todos::before {
+  content: "Ver todos";
+  font-size: 12px;
+}
+
+.cl-ver-todos svg {
+  display: none;
+}
+
+.cl-rolagem {
+  overflow: visible;
+}
+
+.cl-tabela {
+  display: block;
+  min-width: 0;
+}
+
+.cl-tabela thead {
+  display: none;
+}
+
+.cl-tabela tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cl-tabela tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "proto  acao"
+    "veic   status";
+  align-items: center;
+  gap: 6px 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+}
+
+.cl-tabela td {
+  display: block;
+  width: auto;
+  padding: 0;
+  border: 0;
+}
+
+.cl-tabela td:nth-child(1) { grid-area: proto; }
+.cl-tabela td:nth-child(3) { grid-area: veic; font-size: 12px; }
+.cl-tabela td:nth-child(5) { grid-area: status; justify-self: end; }
+.cl-tabela td:nth-child(6) { grid-area: acao; justify-self: end; width: auto; }
+
+.cl-tabela td strong,
+.cl-tabela td small {
+  display: block;
+}
+
+.cl-tabela td small {
+  font-size: 11px;
+}

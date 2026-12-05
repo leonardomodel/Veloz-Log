@@ -2536,3 +2536,16 @@ main > .hero {
   line-height: 1.3;
   color: #dc2626;
 }
+
+/* =========================================================
+   ELEMENTOS SÓ DO CELULAR
+   Ficam escondidos aqui (desktop e tablet). Quem os mostra é o
+   css/mobile/*.css, carregado só até 760px (atributo media do <link>).
+   ========================================================= */
+.vm-barra,
+.topo-suporte,
+.rodape-atalhos,
+.pt-topo-logo,
+.pt-topo-suporte {
+  display: none;
+}

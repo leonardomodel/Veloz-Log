@@ -1,0 +1,192 @@
+/* =========================================================
+   VERSÃO CELULAR — LOGIN (login.html)
+   Carregado só até 760px.
+   Painel escuro compacto em cima, formulário embaixo.
+   ========================================================= */
+
+.lg-pagina {
+  display: block;
+  padding: 16px var(--vm-lateral) 8px;
+  background: var(--vm-fundo);
+}
+
+.lg-grade {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: none;
+}
+
+/* ---------- painel escuro ---------- */
+.lg-painel {
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--vm-raio);
+}
+
+/* no tablet o formulário vinha primeiro; aqui, como na referência, o painel */
+.lg-card {
+  order: 0;
+}
+
+.lg-marca,
+.lg-painel-texto p,
+.lg-suporte,
+.lg-barra,
+.lg-hubs-rodape {
+  display: none;
+}
+
+.lg-selo {
+  font-size: 11px;
+}
+
+.lg-painel h2 {
+  margin-top: 12px;
+  font-size: 22px;
+}
+
+/* hubs: duas caixinhas lado a lado (OTIF | hubs ativos) */
+.lg-hubs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.lg-hubs:hover {
+  background: none;
+}
+
+.lg-hubs-topo,
+.lg-hubs-indice {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* OTIF primeiro, como na referência */
+.lg-hubs-indice {
+  order: -1;
+}
+
+.lg-hubs-indice span,
+.lg-hubs-titulo {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #b8bfd3;
+}
+
+.lg-hubs-indice strong,
+.lg-hubs-topo strong {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff;
+}
+
+/* ---------- formulário ---------- */
+.lg-card {
+  padding: 18px;
+  border-radius: var(--vm-raio);
+}
+
+.lg-card-topo {
+  justify-content: flex-start;
+}
+
+.lg-seguro,
+.lg-sub,
+.lg-obrigatorio,
+.lg-ip {
+  display: none;
+}
+
+.lg-ssl {
+  font-size: 11px;
+}
+
+.lg-card h1 {
+  margin-top: 12px;
+  margin-bottom: 16px;
+  font-size: 22px;
+}
+
+.lg-rotulos label {
+  font-size: 13px;
+}
+
+.lg-esqueci {
+  font-size: 12px;
+}
+
+.lg-input input {
+  height: 48px;
+  font-size: 14px;
+}
+
+.lg-linha {
+  margin-top: 14px;
+}
+
+.lg-lembrar {
+  font-size: 13px;
+}
+
+.lg-botao {
+  width: 100%;
+  min-height: 50px;
+}
+
+.lg-divisor {
+  margin: 18px 0 12px;
+}
+
+.lg-certificado {
+  width: 100%;
+  padding: 14px;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* "Ainda não possui conta B2B?": caixa lavanda com botão largo */
+.lg-b2b {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 16px;
+}
+
+.lg-b2b > svg {
+  display: none;
+}
+
+.lg-b2b-texto strong {
+  font-size: 15px;
+}
+
+.lg-b2b-botao {
+  padding: 12px 16px;
+  border: 1px solid var(--vm-borda);
+  background: #fff;
+  color: var(--vm-texto);
+  text-align: center;
+}
+
+/* selos do rodapé numa linha, centralizados */
+.lg-rodape {
+  justify-content: center;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--vm-borda);
+  font-size: 11px;
+  text-align: center;
+}

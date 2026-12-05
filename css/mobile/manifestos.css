@@ -1,0 +1,334 @@
+/* =========================================================
+   VERSÃO CELULAR — MANIFESTOS & CTES (portal-manifestos.html)
+   Carregado só até 760px. Cada carga e cada ocorrência vira um cartão.
+   ========================================================= */
+
+/* ---------- cabeçalho ---------- */
+.gs-cabeca {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.gs-eyebrow {
+  font-size: 10.5px;
+}
+
+.gs-titulo h1 {
+  margin-top: 4px;
+  font-size: 23px;
+}
+
+.gs-titulo > p:not(.gs-oc-aviso) {
+  font-size: 12.5px;
+}
+
+.gs-titulo .gs-oc-aviso {
+  font-size: 12px;
+}
+
+/* números: 2 x 2, cartões soltos */
+.gs-numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.gs-numeros li {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+}
+
+.gs-numeros li.gs-numero-alerta {
+  border-color: #fca5a5;
+}
+
+.gs-numeros small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gs-numeros strong {
+  margin-top: 6px;
+  font-size: 24px;
+}
+
+.gs-numeros em {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--vm-lavanda);
+}
+
+.gs-numero-alerta em {
+  background: #fee2e2;
+}
+
+/* ---------- filtros ---------- */
+.gs-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.gs-busca {
+  grid-column: 1 / -1;
+}
+
+.gs-busca input {
+  min-height: 48px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+}
+
+/* chips com rolagem lateral (no tablet quebravam linha) */
+.gs-chips {
+  order: 0;
+  grid-column: 1 / -1;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 calc(var(--vm-lateral) * -1);
+  padding: 0 var(--vm-lateral) 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gs-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.gs-chips button {
+  flex: none;
+  min-height: 38px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.gs-chips button.ativo {
+  border-color: var(--vm-navy);
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+.gs-periodo select,
+.gs-exportar {
+  min-height: 44px;
+}
+
+.gs-exportar {
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+/* ---------- tabela de cargas vira lista de cartões ---------- */
+.gs-tabela-cartao,
+.gs-oc-cartao {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.gs-rolagem {
+  overflow: visible;
+}
+
+.gs-tabela {
+  display: block;
+  min-width: 0;
+}
+
+.gs-tabela thead {
+  display: none;
+}
+
+.gs-tabela tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gs-tabela tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 10px;
+  padding: 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+}
+
+.gs-tabela td {
+  display: block;
+  width: auto;
+  padding: 0;
+  border: 0;
+  white-space: normal;
+}
+
+/* cargas: documento | status, destinatário, previsão, ações */
+.gs-tabela:not(.gs-oc-tabela) tr {
+  grid-template-areas:
+    "doc   status"
+    "dest  dest"
+    "prev  prev"
+    "acoes acoes";
+}
+
+.gs-tabela:not(.gs-oc-tabela) td:nth-child(1) { grid-area: doc; }
+.gs-tabela:not(.gs-oc-tabela) td:nth-child(2) { grid-area: dest; }
+.gs-tabela:not(.gs-oc-tabela) td:nth-child(5) { grid-area: status; justify-self: end; }
+.gs-tabela:not(.gs-oc-tabela) td:nth-child(6) { grid-area: prev; }
+.gs-tabela:not(.gs-oc-tabela) td:nth-child(7) { grid-area: acoes; width: auto; }
+
+/* carga com ocorrência: borda vermelha, como na referência */
+.gs-tabela tr:has(.gs-status-ocorrencia),
+.gs-tabela tr:has(.gs-oc-tag) {
+  border-color: #fca5a5;
+}
+
+.gs-doc strong {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 15px;
+}
+
+.gs-doc .gs-serie,
+.gs-doc .gs-chave,
+.gs-doc .gs-vols {
+  display: none;
+}
+
+.gs-dest strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.gs-dest span {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+.gs-dest small {
+  display: none;
+}
+
+.gs-status-col {
+  align-items: flex-end;
+}
+
+.gs-status {
+  font-size: 11px;
+}
+
+.gs-prev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 12px;
+}
+
+.gs-prev strong {
+  font-size: 12.5px;
+}
+
+/* ações: botões largos, lado a lado, separados por uma linha */
+.gs-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vm-borda);
+}
+
+.gs-acao {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 42px;
+  border-radius: 10px;
+  background: var(--vm-lavanda);
+}
+
+.gs-tabela tr.gs-vazio {
+  display: block;
+}
+
+.gs-paginacao {
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0 0;
+  border: 0;
+  text-align: center;
+}
+
+.gs-paginacao nav {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ---------- ocorrências registradas ---------- */
+.gs-oc-topo {
+  padding: 4px 0 12px;
+}
+
+.gs-oc-topo h2 {
+  font-size: 18px;
+}
+
+.gs-oc-topo p {
+  font-size: 12px;
+}
+
+.gs-oc-tabela tr {
+  grid-template-areas:
+    "proto  status"
+    "carga  tipo"
+    "desc   desc";
+}
+
+.gs-oc-tabela td:nth-child(1) { grid-area: proto; }
+.gs-oc-tabela td:nth-child(2) { grid-area: carga; }
+.gs-oc-tabela td:nth-child(3) { grid-area: tipo; text-align: right; }
+.gs-oc-tabela td:nth-child(4) { grid-area: desc; font-size: 12.5px; color: var(--vm-texto-suave); }
+.gs-oc-tabela td:nth-child(5) { grid-area: status; justify-self: end; text-align: right; }
+
+.gs-oc-tabela td strong,
+.gs-oc-tabela td small {
+  display: block;
+}
+
+.gs-oc-tabela td small {
+  font-size: 11px;
+}
+
+.gs-oc-vazio {
+  padding: 16px;
+  border: 1px dashed var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+}
+
+/* cartão do topo (busca por protocolo COL-/OCR-) */
+.gs-coleta-cartao {
+  padding: 16px;
+}
+
+.gs-coleta-dados {
+  grid-template-columns: minmax(0, 1fr);
+}

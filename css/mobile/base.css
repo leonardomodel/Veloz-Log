@@ -1,0 +1,230 @@
+/* =========================================================
+   VERSÃO CELULAR — BASE (todas as páginas)
+   Carregado só até 760px: <link ... media="(max-width: 760px)">.
+   Desktop e tablet continuam exatamente como estão no style.css.
+   - cabeçalho compacto (logo + atendimento)
+   - barra de navegação inferior (partials/barra-mobile.tpl)
+   - rodapé compacto
+   ========================================================= */
+
+:root {
+  --vm-laranja: #f26a1b;
+  --vm-laranja-claro: #fff1e8;
+  --vm-navy: #151b36;
+  --vm-texto: #0b1c30;
+  --vm-texto-suave: #5b6478;
+  --vm-fundo: #f6f7fe;
+  --vm-lavanda: #eef2fd;
+  --vm-borda: #e6e9f4;
+  --vm-raio: 14px;
+  --vm-lateral: 16px;
+  --vm-barra: 64px; /* altura da barra inferior */
+  --vm-sombra: 0 1px 2px rgba(21, 27, 54, 0.04), 0 6px 18px rgba(21, 27, 54, 0.05);
+  --altura-topo: 57px;
+  --lateral: var(--vm-lateral);
+}
+
+/* no celular o "ímã" de seções atrapalha a rolagem com o dedo */
+html,
+html[data-layout-pronto] {
+  scroll-snap-type: none !important;
+}
+
+body {
+  background: var(--vm-fundo);
+  /* espaço para a barra inferior fixa não cobrir o fim da página */
+  padding-bottom: calc(var(--vm-barra) + env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- CABEÇALHO (site: partials/nav.tpl) ---------- */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--altura-topo);
+  padding: 8px var(--vm-lateral);
+  border-bottom: 1px solid var(--vm-borda);
+  background: #fff;
+}
+
+.topo .logo img {
+  display: block;
+  width: auto;
+  height: 38px;
+}
+
+.topo .Principal,
+.topo .btn-area,
+.topo .btn-cotacao {
+  display: none;
+}
+
+.topo .acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topo-suporte,
+.topo .avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--vm-navy);
+}
+
+.topo-suporte svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* avatar: só o ícone, sem caixa */
+.topo .avatar {
+  border: 0;
+  background: none;
+}
+
+.topo-suporte:active,
+.topo .avatar:active {
+  background: var(--vm-lavanda);
+}
+
+/* ---------- BARRA INFERIOR (partials/barra-mobile.tpl) ---------- */
+.vm-barra {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--vm-borda);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(8px);
+}
+
+.vm-barra a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--vm-texto-suave);
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.vm-barra svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* aba da página atual: pílula laranja com texto branco */
+.vm-barra a.ativo {
+  background: var(--vm-laranja);
+  box-shadow: 0 6px 14px rgba(242, 106, 27, 0.3);
+  color: #fff;
+}
+
+.vm-barra a:not(.ativo):active {
+  background: var(--vm-lavanda);
+}
+
+/* ---------- RODAPÉ COMPACTO (partials/footer.tpl) ---------- */
+.rodape {
+  margin-top: 24px;
+  padding: 24px var(--vm-lateral) 20px;
+  border-top: 1px solid var(--vm-borda);
+  background: var(--vm-lavanda);
+}
+
+.rodape-topo,
+.rodape-legal {
+  display: none;
+}
+
+.rodape-base {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+
+.rodape-base > p {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--vm-texto-suave);
+}
+
+/* "© … Desenvolvido por LMTECH DEVWEB" numa linha corrida */
+.rodape-base > p:first-child {
+  order: 1;
+}
+
+.rodape-assinatura {
+  order: 2;
+  margin-top: -10px;
+}
+
+.rodape-atalhos {
+  order: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  list-style: none;
+}
+
+.rodape-atalhos a {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vm-texto);
+  text-decoration: none;
+}
+
+.rodape-atalhos a[data-area-b2b] {
+  color: var(--vm-laranja);
+}
+
+/* ---------- AJUSTES GERAIS ---------- */
+/* nada passa da largura da tela */
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* avisos flutuantes (toasts) acima da barra inferior */
+.pt-toast,
+.toast {
+  bottom: calc(var(--vm-barra) + 16px + env(safe-area-inset-bottom, 0px)) !important;
+}

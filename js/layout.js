@@ -78,7 +78,17 @@
     return novo;
   }
 
+  // barra de navegação inferior do celular: entra em TODAS as páginas sem
+  // precisar mexer no HTML de cada uma (no desktop ela fica escondida — style.css)
+  function reservarBarraMobile() {
+    if (!document.body || document.querySelector('[data-include="barra-mobile"], .vm-barra')) return;
+    const espaco = document.createElement("div");
+    espaco.dataset.include = "barra-mobile";
+    document.body.appendChild(espaco);
+  }
+
   function inserirPartials() {
+    reservarBarraMobile();
     const pendentes = [];
     document.querySelectorAll("[data-include]").forEach((espaco) => {
       const nome = espaco.dataset.include;
@@ -119,6 +129,8 @@
   }
   function ajustarAreaCliente() {
     if (!sessaoAtiva()) return;
+    // "Área B2B" da barra do celular e do rodapé: direto para o portal
+    document.querySelectorAll("[data-area-b2b]").forEach((link) => link.setAttribute("href", "portal.html"));
     document.querySelectorAll(".acoes .btn-area, .acoes .avatar").forEach((link) => {
       link.setAttribute("href", "portal.html");
       if (link.classList.contains("btn-area")) link.textContent = "Meu Portal";
@@ -126,8 +138,28 @@
     });
   }
 
+  // barra do celular: qual aba acende em cada página
+  function secaoAtual() {
+    const pagina = location.pathname.split("/").pop() || "index.html";
+    if (pagina === "frete.html" || pagina === "tabela-precos.html") return "cotacao";
+    if (pagina === "sobre.html") return "sobre";
+    if (pagina === "login.html" || pagina.startsWith("portal")) return "b2b";
+    return "inicio"; // home e rastreio público
+  }
+
+  function marcarBarraMobile() {
+    const secao = secaoAtual();
+    document.querySelectorAll(".vm-barra a").forEach((link) => {
+      const ativo = link.dataset.secao === secao;
+      link.classList.toggle("ativo", ativo);
+      if (ativo) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
   // marca como ativo o link da página atual (só links sem #)
   function marcarAtivos() {
+    marcarBarraMobile();
     ajustarAreaCliente();
     // ano do rodapé sempre atual
     document.querySelectorAll("[data-ano-atual]").forEach((el) => (el.textContent = new Date().getFullYear()));

@@ -1,0 +1,503 @@
+/* =========================================================
+   VERSÃO CELULAR — PÁGINA INICIAL (index.html)
+   Carregado só até 760px.
+   ========================================================= */
+
+/* a 1ª tela "some" como caixa: assim o cabeçalho (que fica dentro dela)
+   continua grudado no topo durante a página toda */
+.primeira-tela {
+  display: contents;
+}
+
+/* as "telas inteiras" do desktop viram blocos corridos */
+.segunda-tela,
+.terceira-tela,
+#cotacao,
+.seguranca {
+  min-height: 0;
+}
+
+/* ---------- HERO ---------- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 20px var(--vm-lateral) 8px;
+  background: var(--vm-fundo);
+}
+
+.hero .selo {
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 5px 12px;
+  background: var(--vm-laranja-claro);
+  font-size: 10px;
+  color: #a73a00;
+}
+
+.hero .selo::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vm-laranja);
+}
+
+.hero h1 {
+  margin-bottom: 18px;
+  font-size: 27px;
+  line-height: 1.15;
+}
+
+/* no celular fica só o essencial: título e o card */
+.hero-texto > p:not(.selo),
+.hero .hero-selos,
+.hero-rodape {
+  display: none;
+}
+
+.card-rastreio {
+  width: 100%;
+  max-width: none;
+  margin-top: 0;
+  padding: 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  box-shadow: var(--vm-sombra);
+}
+
+/* abas: a ativa é uma pílula azul-marinho */
+.abas {
+  margin-bottom: 14px;
+  background: transparent;
+}
+
+.abas::before {
+  background: var(--vm-navy);
+  box-shadow: none;
+}
+
+.abas button {
+  padding: 11px 8px;
+  font-size: 13px;
+}
+
+/* campo de rastreio em cima, botão laranja largo embaixo */
+.campo-busca {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 0;
+  background: transparent;
+}
+
+.campo-busca > svg {
+  display: none;
+}
+
+.campo-busca input {
+  flex: 1 1 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.btn-rastrear {
+  flex: 1 1 100%;
+  justify-content: center;
+  min-height: 46px;
+  background: var(--vm-laranja);
+}
+
+/* "Rastrear Agora" (durante a busca o texto vira "Buscando…" sozinho) */
+.btn-rastrear:not(.carregando) span::after {
+  content: " Agora";
+}
+
+.rastreio-form label {
+  font-size: 12px;
+}
+
+/* estado vazio: só a nota do satélite (o texto longo fica para o desktop) */
+.estado-vazio .vazio-icone,
+.estado-vazio h3,
+.estado-vazio [data-vazio-texto] {
+  display: none;
+}
+
+.estado-vazio {
+  padding: 4px 0 0;
+}
+
+/* simular frete: campos 2 a 2 */
+.simular-grade {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.btn-simular {
+  width: 100%;
+  justify-content: center;
+}
+
+/* resultado do rastreio: trajeto empilhado */
+.estado-resultado header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.estado-resultado footer {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* ---------- INDICADORES: 2 x 2 ---------- */
+.indicadores {
+  --esp: 14px;
+  padding: 16px var(--vm-lateral) 8px;
+  background: var(--vm-fundo);
+}
+
+.indicadores ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.indicadores li {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  font-size: 11px;
+}
+
+.indicadores li strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.indicadores .icone {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: none;
+}
+
+.indicadores .icone img {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- SERVIÇOS: cartões com foto ---------- */
+.servicos {
+  padding: 28px var(--vm-lateral) 16px;
+  background: var(--vm-fundo);
+}
+
+.servicos .secao-cabecalho {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.servicos .eyebrow {
+  margin: 0;
+  font-size: 11px;
+  color: var(--vm-laranja);
+}
+
+.servicos .secao-cabecalho h2 {
+  font-size: 22px;
+}
+
+.servicos .secao-cabecalho > p {
+  display: none;
+}
+
+.servicos .grade-4 {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.servicos .card {
+  min-height: 0;
+  padding: 0 16px 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  overflow: hidden;
+}
+
+/* foto no topo do cartão (só no celular) */
+.servicos .card::before {
+  content: "";
+  display: block;
+  height: 150px;
+  margin: 0 -16px 14px;
+  background: #dbe7ff center / cover no-repeat;
+}
+
+.servicos .card:nth-child(1)::before { background-image: url("../../img/frota-rastreada.jpg"); }
+.servicos .card:nth-child(2)::before { background-image: url("../../img/galpao.jpg"); }
+.servicos .card:nth-child(3)::before { background-image: url("../../img/baixa-instantanea.jpg"); }
+.servicos .card:nth-child(4)::before { background-image: url("../../img/conferencia.jpg"); }
+
+.servicos .card-topo {
+  margin-bottom: 8px;
+}
+
+/* a foto ocupa o lugar do ícone */
+.servicos .card .icone {
+  display: none;
+}
+
+.servicos .tag {
+  font-size: 10.5px;
+}
+
+.servicos .card h3 {
+  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.servicos .card p {
+  font-size: 12.5px;
+}
+
+.servicos .card a {
+  padding-top: 14px;
+  font-size: 13px;
+  color: var(--vm-laranja);
+}
+
+/* ---------- SEGURANÇA: lista com ícone à esquerda ---------- */
+.seguranca {
+  padding: 28px var(--vm-lateral) 16px;
+  background: var(--vm-fundo);
+}
+
+.seguranca-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.seguranca-rotulo {
+  font-size: 11px;
+}
+
+.seguranca-titulo h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.seguranca-selo {
+  display: none;
+}
+
+.seguranca-grade {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.seguranca-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: start;
+  min-height: 0;
+  padding: 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+}
+
+.seguranca-icone {
+  grid-row: 1 / span 2;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  background: var(--vm-laranja-claro);
+}
+
+.seguranca-card h3 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.seguranca-card p {
+  font-size: 11.5px;
+  line-height: 1.45;
+  /* texto curto: 2 linhas */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- COTAÇÃO ---------- */
+#cotacao,
+.cotacao {
+  display: block;
+  padding: 16px var(--vm-lateral);
+  background: var(--vm-fundo);
+}
+
+.cotacao-container {
+  display: block;
+  padding: 18px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+  backdrop-filter: none;
+}
+
+.cotacao-eyebrow {
+  font-size: 11px;
+  color: var(--vm-laranja);
+}
+
+.cotacao-titulo {
+  margin-bottom: 16px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.cotacao-texto,
+.cotacao-lista,
+.cotacao-b2b,
+.cotacao-form-titulo,
+.cotacao-nota {
+  display: none;
+}
+
+.cotacao-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* CEPs e peso/volumes 2 a 2; mercadoria e valor na linha toda */
+.cotacao-grade {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+.cotacao-campo:nth-child(n + 5) {
+  grid-column: 1 / -1;
+}
+
+.cotacao-campo label {
+  white-space: normal;
+  font-size: 12px;
+}
+
+.cotacao-grade input,
+.cotacao-grade select,
+.cotacao-grade input::placeholder {
+  font-size: 14px;
+}
+
+.cotacao-rodape {
+  display: block;
+  margin-top: 16px;
+}
+
+.cotacao-botao {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  background: var(--vm-laranja);
+}
+
+/* ---------- DEPOIMENTOS ---------- */
+.terceira-tela {
+  display: block;
+  background: var(--vm-fundo);
+}
+
+.depoimentos {
+  padding: 28px var(--vm-lateral) 0;
+  background: var(--vm-fundo);
+}
+
+.depoimentos-cabecalho {
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.depoimentos-eyebrow {
+  display: none;
+}
+
+.depoimentos-titulo {
+  font-size: 22px;
+}
+
+.depoimento-card {
+  padding: 18px;
+  border: 1px solid var(--vm-borda);
+}
+
+.depoimento-texto {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+/* ---------- CONTATO (cartão escuro) ---------- */
+.contato {
+  padding: 24px var(--vm-lateral) 8px;
+  background: var(--vm-fundo);
+}
+
+.contato-container {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: 20px;
+  border-radius: var(--vm-raio);
+}
+
+.contato-eyebrow {
+  align-self: flex-start;
+  font-size: 10.5px;
+}
+
+.contato-titulo {
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.contato-texto {
+  font-size: 12.5px;
+}
+
+.contato-selos {
+  display: none;
+}
+
+.contato-acoes {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.contato-botao {
+  justify-content: center;
+  width: 100%;
+}

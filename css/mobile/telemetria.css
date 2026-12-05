@@ -1,0 +1,417 @@
+/* =========================================================
+   VERSÃO CELULAR — TELEMETRIA / TORRE DE CONTROLE (portal-telemetria.html)
+   Carregado só até 760px.
+   ========================================================= */
+
+/* ---------- cabeçalho: selo "ao vivo" + 2 botões ---------- */
+.tl-cabeca {
+  gap: 12px;
+}
+
+.tl-eyebrow {
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.tl-eyebrow > span:not(.tl-ao-vivo) {
+  display: none;
+}
+
+.tl-ao-vivo {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--vm-navy);
+  color: #fff;
+}
+
+.tl-titulo h1 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.tl-titulo > p:not(.tl-eyebrow) {
+  display: none;
+}
+
+.tl-cabeca-botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.tl-cabeca-botoes .tl-btn {
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ---------- indicadores: 2 x 2 ---------- */
+.tl-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tl-kpi {
+  padding: 14px;
+}
+
+.tl-kpi-topo h2 {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.tl-kpi-icone {
+  width: 26px;
+  height: 26px;
+  background: none;
+}
+
+.tl-kpi-valor {
+  margin-top: 8px;
+}
+
+.tl-kpi-valor strong {
+  font-size: 24px;
+}
+
+.tl-kpi-valor span {
+  font-size: 12px;
+}
+
+.tl-kpi-nota {
+  display: none;
+}
+
+/* alerta de rota: cartão vermelho claro, como na referência */
+.tl-kpi:has(.tl-kpi-alerta) {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.tl-kpi:has(.tl-kpi-alerta) h2,
+.tl-kpi-alerta strong,
+.tl-kpi-alerta span {
+  color: #b91c1c;
+}
+
+/* ---------- mapa: regiões em cima, mapa no meio, corredor embaixo ---------- */
+.tl-grade,
+.tl-coluna {
+  gap: 16px;
+}
+
+.tl-mapa-cartao,
+.tl-mapa-cartao.tl-expandido {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.tl-mapa-topo {
+  position: static;
+  order: -1;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+/* regiões: chips com rolagem lateral */
+.tl-regioes {
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: calc(100% + 2 * var(--vm-lateral));
+  max-width: none;
+  margin: 0 calc(var(--vm-lateral) * -1);
+  padding: 0 var(--vm-lateral) 2px;
+  background: none;
+  box-shadow: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tl-regioes::-webkit-scrollbar {
+  display: none;
+}
+
+.tl-regioes button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.tl-regioes button[aria-selected="true"] {
+  border-color: var(--vm-navy);
+}
+
+.tl-sinal {
+  padding: 6px 10px;
+  box-shadow: none;
+  border: 1px solid var(--vm-borda);
+  font-size: 11.5px;
+}
+
+.tl-mapa {
+  position: relative;
+  inset: auto;
+  height: 220px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  overflow: hidden;
+}
+
+.tl-mapa .leaflet-top {
+  top: 0;
+}
+
+.tl-mapa-aviso {
+  position: static;
+  width: 100%;
+  transform: none;
+}
+
+.tl-corredor {
+  position: static;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+}
+
+.tl-corredor-texto {
+  flex-basis: calc(100% - 50px);
+}
+
+.tl-corredor-texto small {
+  font-size: 11.5px;
+}
+
+.tl-pedagios,
+.tl-expandir {
+  display: none;
+}
+
+/* ---------- gráfico de velocidade ---------- */
+.tl-perfil {
+  padding: 16px;
+}
+
+.tl-perfil-topo h2 {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.tl-perfil-topo p {
+  font-size: 11.5px;
+}
+
+.tl-marcos {
+  display: none;
+}
+
+/* ---------- painel do veículo ---------- */
+.tl-veiculo {
+  display: block;
+  padding: 16px;
+}
+
+.tl-veiculo-nome h2 {
+  font-size: 18px;
+}
+
+.tl-ficha {
+  font-size: 12.5px;
+}
+
+.tl-can {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tl-can-item {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--vm-lavanda);
+}
+
+.tl-can-item > p strong {
+  font-size: 22px;
+}
+
+.tl-fadiga {
+  padding: 12px;
+}
+
+.tl-veiculo-botoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tl-veiculo-botoes .tl-btn {
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.tl-veiculo-botoes #tl-trava {
+  background: var(--vm-laranja);
+  color: #fff;
+}
+
+.tl-confirmar div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ---------- frota: lista compacta ---------- */
+.tl-frota {
+  padding: 16px;
+  border: 1px solid var(--vm-borda);
+  border-radius: var(--vm-raio);
+  background: #fff;
+  box-shadow: var(--vm-sombra);
+}
+
+.tl-frota-topo {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.tl-frota-topo h2 {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.tl-frota-topo p:not(.tl-atualiza) {
+  display: none;
+}
+
+.tl-atualiza {
+  flex: none;
+  font-size: 11px;
+}
+
+.tl-tabela-cartao {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.tl-rolagem {
+  overflow: visible;
+}
+
+.tl-tabela {
+  display: block;
+  min-width: 0;
+}
+
+.tl-tabela thead {
+  display: none;
+}
+
+.tl-tabela tbody {
+  display: block;
+}
+
+.tl-tabela tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "placa vel acao";
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--vm-borda);
+}
+
+.tl-tabela tr:last-child {
+  border-bottom: 0;
+}
+
+.tl-tabela tr.tl-selecionada {
+  margin: 0 -8px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  background: var(--vm-lavanda);
+}
+
+.tl-tabela td {
+  display: none;
+  padding: 0;
+  border: 0;
+}
+
+.tl-tabela td:nth-child(1) { display: block; grid-area: placa; }
+.tl-tabela td:nth-child(4) { display: block; grid-area: vel; }
+.tl-tabela td:nth-child(7) { display: block; grid-area: acao; width: auto; }
+
+/* linha "nenhum veículo" */
+.tl-tabela td[colspan] {
+  display: block;
+  grid-column: 1 / -1;
+}
+
+.tl-vel-media {
+  font-size: 12px;
+  text-align: right;
+}
+
+.tl-vel-media br {
+  display: none;
+}
+
+/* ações: só a setinha (o telefone fica no painel do veículo) */
+.tl-fone {
+  display: none;
+}
+
+.tl-ver {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 0;
+}
+
+.tl-ver::after {
+  content: "›";
+  font-size: 22px;
+  line-height: 1;
+}
+
+.tl-tabela-pe {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 0 0;
+  font-size: 11px;
+}
+
+.tl-tabela-pe > span:not(:first-child) {
+  display: none;
+}
+
+/* janela do histórico do veículo: cabe na tela */
+.tl-hist {
+  width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+}
