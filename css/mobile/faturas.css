@@ -3,8 +3,19 @@
    Carregado só até 760px. Cada fatura vira um cartão.
    ========================================================= */
 
+/* ---------- nada passa da largura do celular ----------
+   cada bloco da tela fica do tamanho da coluna, mesmo com textos longos */
+.pt-conteudo > *,
+.fa-painel > *,
+.fa-kpis > *,
+.fa-cards > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* ---------- cabeçalho ---------- */
 .fa-cabeca {
+  align-items: stretch;
   gap: 6px;
 }
 
@@ -71,10 +82,13 @@
   height: 28px;
 }
 
+/* valores grandes ("R$ 161.550,00") podem quebrar em vez de vazar do cartão */
 .fa-kpi-valor {
   margin-top: 8px;
-  font-size: 18px;
+  font-size: clamp(16px, 4.6vw, 19px);
   line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .fa-kpi-unidade {
